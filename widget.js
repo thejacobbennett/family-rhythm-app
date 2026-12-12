@@ -59,13 +59,14 @@ async function main(){
  txt(left,person==='All'?'Today’s rhythms':person+'’s rhythms',11,false,muted).lineLimit=1;
  txt(left,n+' of '+total,22,true).lineLimit=1;
  txt(left,'completed',11,false,muted).lineLimit=1;
- left.addSpacer(2);txt(left,'Dinner',10,false,muted);const mealText=txt(left,dinner,12,true);mealText.lineLimit=2;mealText.minimumScaleFactor=0.75;
+ 
  if(!small){summary.addSpacer(6);const right=summary.addStack();right.layoutVertically();right.setPadding(0,0,0,0);txt(right,'Appointments',12,true).lineLimit=1;
  const ordered=events.slice().sort((a,b)=>Number(b.all_day)-Number(a.all_day)||a.starts_at.localeCompare(b.starts_at));const limit=large?6:2;
  if(!ordered.length)txt(right,'Nothing scheduled',11,false,muted).lineLimit=1;
  for(const e of ordered.slice(0,limit)){right.addSpacer(3);const time=e.all_day?'All day':new Date(e.starts_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});txt(right,(e.completed?'✓ ':'')+time,10,false,muted).lineLimit=1;txt(right,e.title,12,true,e.completed?muted:green).lineLimit=2}
  if(ordered.length>limit)txt(right,'+'+(ordered.length-limit)+' more',9,false,muted).lineLimit=1;
  }else if(events.length){w.addSpacer(4);txt(w,events.length+' appointment'+(events.length===1?'':'s')+' today',10,false,muted).lineLimit=1;}
+ w.addSpacer(3);const mealRow=w.addStack();mealRow.layoutHorizontally();mealRow.centerAlignContent();txt(mealRow,'Dinner: ',10,false,muted);const mealText=txt(mealRow,dinner,12,true);mealText.lineLimit=2;mealText.minimumScaleFactor=0.75;
  w.addSpacer(3);txt(w,'Updated '+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),10,false,muted);
  }catch(e){txt(w,'Unable to load',16,true);txt(w,config.runsInWidget?'Run script to reconnect.':String(e.message||e),12,false,muted)}
  if(config.runsInWidget)Script.setWidget(w);else await w.presentMedium();
