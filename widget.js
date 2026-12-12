@@ -33,7 +33,7 @@ async function scenic(w){
  const ctx=new DrawContext();ctx.size=new Size(800,400);ctx.respectScreenScale=false;const scale=Math.max(800/img.size.width,400/img.size.height),iw=img.size.width*scale,ih=img.size.height*scale;ctx.drawImageInRect(img,new Rect((800-iw)/2,(400-ih)/2,iw,ih));ctx.setFillColor(new Color('#17251c',.67));ctx.fillRect(new Rect(0,0,800,400));w.backgroundImage=ctx.getImage()}catch(e){}
 }
 async function main(){
- const w=new ListWidget();await scenic(w);w.setPadding(10,12,10,5);w.url=site;w.refreshAfterDate=new Date(Date.now()+20*60000);
+ const w=new ListWidget();await scenic(w);w.setPadding(10,12,10,3);w.url=site;w.refreshAfterDate=new Date(Date.now()+20*60000);
  txt(w,'Family Rhythms',15,true);w.addSpacer(5);
  try{
  if(!config.runsInWidget&&Keychain.contains(storage)){const a=new Alert();a.title='Family Rhythms';a.addAction('Preview widget');a.addDestructiveAction('Sign out');a.addCancelAction('Cancel');const choice=await a.presentAlert();if(choice===1){Keychain.remove(storage);return}if(choice===-1)return}
@@ -55,18 +55,18 @@ async function main(){
  const dinner=meals.find(m=>m.meal_type==='Dinner:'+today)?.title||meals.find(m=>m.meal_type==='Dinner')?.title||'Not planned';
  const small=config.widgetFamily==='small',large=config.widgetFamily==='large'||config.widgetFamily==='extraLarge';
  const summary=small?w:w.addStack();if(!small){summary.layoutHorizontally();summary.topAlignContent()}
- const left=small?w:summary.addStack();if(!small){left.layoutVertically();left.size=new Size(large?155:128,0)}
+ const left=small?w:summary.addStack();if(!small){left.layoutVertically();left.size=new Size(large?180:145,0)}
  txt(left,person==='All'?'Today’s rhythms':person+'’s rhythms',11,false,muted).lineLimit=1;
  txt(left,n+' of '+total,22,true).lineLimit=1;
  txt(left,'completed',11,false,muted).lineLimit=1;
  
- if(!small){summary.addSpacer(6);const right=summary.addStack();right.layoutVertically();right.setPadding(0,0,0,0);txt(right,'Appointments',12,true).lineLimit=1;
+ if(!small){summary.addSpacer(8);const right=summary.addStack();right.layoutVertically();right.setPadding(0,0,0,0);txt(right,'Appointments',13,true).lineLimit=1;
  const ordered=events.slice().sort((a,b)=>Number(b.all_day)-Number(a.all_day)||a.starts_at.localeCompare(b.starts_at));const limit=large?6:2;
  if(!ordered.length)txt(right,'Nothing scheduled',11,false,muted).lineLimit=1;
- for(const e of ordered.slice(0,limit)){right.addSpacer(3);const time=e.all_day?'All day':new Date(e.starts_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});txt(right,(e.completed?'✓ ':'')+time,10,false,muted).lineLimit=1;txt(right,e.title,12,true,e.completed?muted:green).lineLimit=2}
+ for(const e of ordered.slice(0,limit)){right.addSpacer(3);const time=e.all_day?'All day':new Date(e.starts_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});txt(right,(e.completed?'✓ ':'')+time,10,false,muted).lineLimit=1;txt(right,e.title,13,true,e.completed?muted:green).lineLimit=2}
  if(ordered.length>limit)txt(right,'+'+(ordered.length-limit)+' more',9,false,muted).lineLimit=1;
  }else if(events.length){w.addSpacer(4);txt(w,events.length+' appointment'+(events.length===1?'':'s')+' today',10,false,muted).lineLimit=1;}
- w.addSpacer(3);const mealRow=w.addStack();mealRow.layoutHorizontally();mealRow.centerAlignContent();txt(mealRow,'Dinner: ',10,false,muted);const mealText=txt(mealRow,dinner,12,true);mealText.lineLimit=2;mealText.minimumScaleFactor=0.75;
+ w.addSpacer(3);const mealRow=w.addStack();mealRow.layoutHorizontally();mealRow.centerAlignContent();txt(mealRow,'Dinner: ',10,false,muted);const mealText=txt(mealRow,dinner,13,true);mealText.lineLimit=2;mealText.minimumScaleFactor=0.75;
  w.addSpacer(3);txt(w,'Updated '+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),10,false,muted);
  }catch(e){txt(w,'Unable to load',16,true);txt(w,config.runsInWidget?'Run script to reconnect.':String(e.message||e),12,false,muted)}
  if(config.runsInWidget)Script.setWidget(w);else await w.presentMedium();
