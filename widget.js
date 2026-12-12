@@ -41,22 +41,30 @@ async function main(){
  const user=await request('/auth/v1/user',token);
  const memberships=await request('/rest/v1/household_members?select=household_id&user_id=eq.'+encodeURIComponent(user.id)+'&limit=1',token);
  if(!memberships.length)throw new Error('Join a household in the website first');
- const hid=encodeURIComponent(memberships[0].household_id),now=new Date(),today=dayKey(now),tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
+ const hid=encodeURIComponent(memberships[0].household_id),now=new Date(),today=dayKey(now),tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);tomorrow.setHours(0,0,0,0);const start=new Date(now);start.setHours(0,0,0,0);
  const get=(table,query)=>request('/rest/v1/'+table+'?household_id=eq.'+hid+'&'+query,token);
  const [habits,completions,meals,events]=await Promise.all([
- get('habits','select=id,description,frequency,days_of_week&active=eq.true&frequency=neq.weekly'),
+ get('habits','select=id,description,frequency,days_of_week,date_overrides&active=eq.true&frequency=neq.weekly'),
  get('completions','select=habit_id&completion_date=eq.'+today),
  get('meal_plans','select=title,meal_type,day_of_week&day_of_week=eq.'+now.getDay()),
- get('family_events','select=title,starts_at,all_day&starts_at=gte.'+encodeURIComponent(now.toISOString())+'&order=starts_at.asc&limit=1')
+ get('family_events','select=title,starts_at,all_day,completed&starts_at=gte.'+encodeURIComponent(start.toISOString())+'&starts_at=lt.'+encodeURIComponent(tomorrow.toISOString())+'&order=starts_at.asc')
  ]);
  const person=(args.widgetParameter||'All').trim()||'All';
- const due=habits.filter(h=>(h.frequency==='daily'||(h.days_of_week||[]).includes(now.getDay()))&&(person==='All'||(h.description?.startsWith('Assigned: ')?h.description.slice(10):'Family')===person));
- const done=new Set(completions.map(c=>c.habit_id));const n=due.filter(h=>done.has(h.id)).length;
+ const due=habits.filter(h=>!h.date_overrides?._only||h.date_overrides._only===today).filter(h=>!h.date_overrides?.[today]?.skip).map(h=>({...h,...h.date_overrides?.[today]})).filter(h=>(h.frequency==='daily'||(h.days_of_week||[]).includes(now.getDay()))&&(person==='All'||(h.description?.startsWith('Assigned: ')?h.description.slice(10):'Family')===person));
+ const done=new Set(completions.map(c=>c.habit_id));const n=due.filter(h=>done.has(h.id)).length+events.filter(e=>e.completed).length,total=due.length+events.length;
  const dinner=meals.find(m=>m.meal_type==='Dinner:'+today)?.title||meals.find(m=>m.meal_type==='Dinner')?.title||'Not planned';
- txt(w,person==='All'?'Today’s rhythms':person+'’s rhythms',12,false,muted);
- txt(w,n+' of '+due.length+' accomplished',22,true);w.addSpacer(6);
- txt(w,'Tonight’s dinner',11,false,muted);txt(w,dinner,15,true);
- if(config.widgetFamily!=='small'&&events.length){w.addSpacer(5);const e=events[0];txt(w,'Next: '+e.title+' · '+new Date(e.starts_at).toLocaleDateString(),11,false,muted)}
+ const small=config.widgetFamily==='small',large=config.widgetFamily==='large'||config.widgetFamily==='extraLarge';
+ const summary=small?w:w.addStack();if(!small)summary.layoutHorizontally();
+ const left=small?w:summary.addStack();if(!small)left.layoutVertically();
+ txt(left,person==='All'?'Today’s rhythms':person+'’s rhythms',11,false,muted).lineLimit=1;
+ txt(left,n+' of '+total+' completed',small?17:19,true).lineLimit=1;
+ left.addSpacer(5);txt(left,'Dinner',10,false,muted);txt(left,dinner,13,true).lineLimit=2;
+ if(!small){summary.addSpacer(12);const right=summary.addStack();right.layoutVertically();txt(right,'Today’s appointments',11,true).lineLimit=1;
+ const ordered=events.slice().sort((a,b)=>Number(b.all_day)-Number(a.all_day)||a.starts_at.localeCompare(b.starts_at));const limit=large?8:3;
+ if(!ordered.length)txt(right,'Nothing scheduled',11,false,muted).lineLimit=1;
+ for(const e of ordered.slice(0,limit)){right.addSpacer(4);const time=e.all_day?'All day':new Date(e.starts_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});txt(right,(e.completed?'✓ ':'')+time+' · '+e.title,11,false,e.completed?muted:green).lineLimit=1}
+ if(ordered.length>limit)txt(right,'+'+(ordered.length-limit)+' more',10,false,muted).lineLimit=1;
+ }else if(events.length){w.addSpacer(4);txt(w,events.length+' appointment'+(events.length===1?'':'s')+' today',10,false,muted).lineLimit=1;}
  w.addSpacer();txt(w,'Updated '+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),10,false,muted);
  }catch(e){txt(w,'Unable to load',16,true);txt(w,config.runsInWidget?'Run script to reconnect.':String(e.message||e),12,false,muted)}
  if(config.runsInWidget)Script.setWidget(w);else await w.presentMedium();
