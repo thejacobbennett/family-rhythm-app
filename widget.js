@@ -33,8 +33,8 @@ async function scenic(w){
  const ctx=new DrawContext();ctx.size=new Size(800,400);ctx.respectScreenScale=false;const scale=Math.max(800/img.size.width,400/img.size.height),iw=img.size.width*scale,ih=img.size.height*scale;ctx.drawImageInRect(img,new Rect((800-iw)/2,(400-ih)/2,iw,ih));ctx.setFillColor(new Color('#17251c',.67));ctx.fillRect(new Rect(0,0,800,400));w.backgroundImage=ctx.getImage()}catch(e){}
 }
 async function main(){
- const w=new ListWidget();await scenic(w);w.setPadding(13,15,13,15);w.url=site;w.refreshAfterDate=new Date(Date.now()+20*60000);
- txt(w,'Family Rhythms',15,true);w.addSpacer(6);
+ const w=new ListWidget();await scenic(w);w.setPadding(10,12,10,12);w.url=site;w.refreshAfterDate=new Date(Date.now()+20*60000);
+ txt(w,'Family Rhythms',14,true);w.addSpacer(5);
  try{
  if(!config.runsInWidget&&Keychain.contains(storage)){const a=new Alert();a.title='Family Rhythms';a.addAction('Preview widget');a.addDestructiveAction('Sign out');a.addCancelAction('Cancel');const choice=await a.presentAlert();if(choice===1){Keychain.remove(storage);return}if(choice===-1)return}
  const s=await session(),token=s.access_token;
@@ -54,16 +54,17 @@ async function main(){
  const done=new Set(completions.map(c=>c.habit_id));const n=due.filter(h=>done.has(h.id)).length+events.filter(e=>e.completed).length,total=due.length+events.length;
  const dinner=meals.find(m=>m.meal_type==='Dinner:'+today)?.title||meals.find(m=>m.meal_type==='Dinner')?.title||'Not planned';
  const small=config.widgetFamily==='small',large=config.widgetFamily==='large'||config.widgetFamily==='extraLarge';
- const summary=small?w:w.addStack();if(!small)summary.layoutHorizontally();
- const left=small?w:summary.addStack();if(!small)left.layoutVertically();
- txt(left,person==='All'?'Today’s rhythms':person+'’s rhythms',11,false,muted).lineLimit=1;
- txt(left,n+' of '+total+' completed',small?17:19,true).lineLimit=1;
- left.addSpacer(5);txt(left,'Dinner',10,false,muted);txt(left,dinner,13,true).lineLimit=2;
- if(!small){summary.addSpacer(12);const right=summary.addStack();right.layoutVertically();txt(right,'Today’s appointments',11,true).lineLimit=1;
- const ordered=events.slice().sort((a,b)=>Number(b.all_day)-Number(a.all_day)||a.starts_at.localeCompare(b.starts_at));const limit=large?8:3;
+ const summary=small?w:w.addStack();if(!small){summary.layoutHorizontally();summary.topAlignContent()}
+ const left=small?w:summary.addStack();if(!small){left.layoutVertically();left.size=new Size(large?145:112,0)}
+ txt(left,person==='All'?'Today’s rhythms':person+'’s rhythms',10,false,muted).lineLimit=1;
+ txt(left,n+' of '+total,22,true).lineLimit=1;
+ txt(left,'completed',10,false,muted).lineLimit=1;
+ left.addSpacer(5);txt(left,'Dinner',10,false,muted);txt(left,dinner,12,true).lineLimit=2;
+ if(!small){summary.addSpacer(8);const right=summary.addStack();right.layoutVertically();txt(right,'Appointments',11,true).lineLimit=1;
+ const ordered=events.slice().sort((a,b)=>Number(b.all_day)-Number(a.all_day)||a.starts_at.localeCompare(b.starts_at));const limit=large?6:2;
  if(!ordered.length)txt(right,'Nothing scheduled',11,false,muted).lineLimit=1;
- for(const e of ordered.slice(0,limit)){right.addSpacer(4);const time=e.all_day?'All day':new Date(e.starts_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});txt(right,(e.completed?'✓ ':'')+time+' · '+e.title,11,false,e.completed?muted:green).lineLimit=1}
- if(ordered.length>limit)txt(right,'+'+(ordered.length-limit)+' more',10,false,muted).lineLimit=1;
+ for(const e of ordered.slice(0,limit)){right.addSpacer(3);const time=e.all_day?'All day':new Date(e.starts_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});txt(right,(e.completed?'✓ ':'')+time,9,false,muted).lineLimit=1;txt(right,e.title,11,true,e.completed?muted:green).lineLimit=2}
+ if(ordered.length>limit)txt(right,'+'+(ordered.length-limit)+' more',9,false,muted).lineLimit=1;
  }else if(events.length){w.addSpacer(4);txt(w,events.length+' appointment'+(events.length===1?'':'s')+' today',10,false,muted).lineLimit=1;}
  w.addSpacer();txt(w,'Updated '+now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}),10,false,muted);
  }catch(e){txt(w,'Unable to load',16,true);txt(w,config.runsInWidget?'Run script to reconnect.':String(e.message||e),12,false,muted)}
