@@ -148,6 +148,6 @@ document.addEventListener('visibilitychange',checkReflection);
 let calendarSwipe=null;
 document.addEventListener('touchstart',e=>{calendarSwipe=null;if(tab!=='Calendar'||calendarMode!=='Month'||e.touches.length!==1||!e.target.closest('.calendarGridPanel'))return;const t=e.touches[0];calendarSwipe={x:t.clientX,y:t.clientY,time:Date.now()};},{passive:true});
 document.addEventListener('touchcancel',()=>{calendarSwipe=null},{passive:true});
-document.addEventListener('touchend',e=>{const start=calendarSwipe;calendarSwipe=null;if(!start||tab!=='Calendar'||calendarMode!=='Month'||!e.changedTouches.length)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-start.time>900)return;d=new Date(d.getFullYear(),d.getMonth()+(dx>0?1:-1),1,12);render();},{passive:true});
+document.addEventListener('touchend',e=>{const start=calendarSwipe;calendarSwipe=null;if(!start||tab!=='Calendar'||calendarMode!=='Month'||!e.changedTouches.length)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-start.time>900)return;d=new Date(d.getFullYear(),d.getMonth()+(dx>0?-1:1),1,12);render();},{passive:true});
 boot();
 </script><dialog id="dailyReflectionDialog" aria-label="Daily Reflection"></dialog></body></html>
