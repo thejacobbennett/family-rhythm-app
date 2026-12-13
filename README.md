@@ -93,6 +93,10 @@ The checked-in frontend is configured for the existing hosted backend. For an in
 
 Open the live app in Safari, choose Share → Add to Home Screen, then sign in. An existing household owner can generate an invitation code for another account. For the widget, install Scriptable and copy [widget.js](widget.js) into a new script, run it to authenticate, and select that script in a Scriptable home screen widget. Widget refresh timing is controlled by iOS.
 
+## Development history
+
+See [CHANGELOG.md](CHANGELOG.md) for the combined development record, including original commit hashes from both implementation tracks.
+
 ## Development approach
 
 - Small, descriptive commits and incremental improvements driven by real household use.
