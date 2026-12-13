@@ -1,6 +1,6 @@
 {
-  "name": "Bennett Family Rhythms Preview",
-  "short_name": "Rhythms V2",
+  "name": "Bennett Family Rhythms",
+  "short_name": "Rhythms",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
