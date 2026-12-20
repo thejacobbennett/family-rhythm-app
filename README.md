@@ -2,7 +2,7 @@
 
 **A mobile-first household organization app that brings daily routines, family responsibilities, appointments, meal planning and communication into one shared space.**
 
-[**Live app → Bennett Family Rhythms**](https://thejacobbennett.github.io/family-rhythm-v2/) · Installable web app · Shared household accounts · iPhone home screen widget
+[**Live app → Bennett Family Rhythms**](https://thejacobbennett.github.io/family-rhythm/) · Installable web app · Shared household accounts · iPhone home screen widget
 
 ## Why it exists
 
@@ -81,8 +81,8 @@ The chat reveal slider is a visual privacy feature, not a second authentication 
 ## Run it locally
 
 ```bash
-git clone https://github.com/thejacobbennett/family-rhythm-v2.git
-cd family-rhythm-v2
+git clone https://github.com/thejacobbennett/family-rhythm.git
+cd family-rhythm
 python3 -m http.server 8000
 # Open http://localhost:8000
 ```
