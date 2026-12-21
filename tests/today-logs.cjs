@@ -63,6 +63,7 @@ fs.writeFileSync(path.join(demoDir,'demo.html'),src);
  await page.reload();await panel.waitFor();assert.equal(await panel.evaluate(el=>el.open),false);assert.match(await panel.locator('summary').innerText(),/Nora/);
  await panel.locator('summary').click();await page.locator('#clearProgressFilter').click();await panel.locator('summary').click();assert.equal(await panel.evaluate(el=>el.open),false);
  await page.evaluate(()=>{savePrefs({previousToday:true});render()});assert.equal(await panel.evaluate(el=>el.open),false);
+ await page.evaluate(()=>{$('todayProgressDisclosure').open=true;render();$('todayProgressDisclosure').open=false;render()});assert.equal(await panel.evaluate(el=>el.open),false);
  await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
  await log(school('Nora'),'');assert.equal(await school('Nora').innerText(),'+ Log school');assert.equal(await school('Eli').innerText(),'Reading practice');
  await page.locator('#undoButton').click();await page.waitForFunction(()=>!busy);assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
