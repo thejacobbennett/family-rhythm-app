@@ -1,8 +1,8 @@
 # Bennett Family Rhythms
 
-**A mobile-first household organization app that brings daily routines, family responsibilities, appointments, meal planning and communication into one shared space.**
+**A mobile-first family organization app that connects daily habits and responsibilities to the kind of family you want to be — with a shared calendar, meals, reflection and communication in one place.**
 
-[**Live app → Bennett Family Rhythms**](https://thejacobbennett.github.io/family-rhythm/) · Installable web app · Shared household accounts · iPhone home screen widget
+[**Live app → Bennett Family Rhythms**](https://thejacobbennett.github.io/family-rhythm-app/) · Installable web app · Shared household accounts · iPhone home screen widget
 
 ## Why it exists
 
@@ -12,22 +12,23 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 
 | Area | What you can do |
 | --- | --- |
-| **Today** | See morning, daytime and evening routines, chores, appointments, dinner and daily progress. Check off responsibilities in place. |
-| **Family views** | Filter by an individual, any combination of family members, shared Family assignments, or All. Selections persist locally across applicable pages. |
-| **Calendar** | Browse a month grid, compact week selector or chronological list; create color-coded appointments, all-day events and multi-day events. |
-| **Recurring routines** | Maintain a master checklist in Settings, with daily and weekly responsibilities and date-specific changes to daily tasks. |
-| **Meal planning** | Maintain a recurring dinner menu and override individual dates. |
-| **Groceries** | Share a shopping checklist across household accounts. |
-| **Progress** | Review daily and weekly completion counts and assignment breakdowns. |
-| **Family chat** | Exchange text and compressed photos, receive optional notifications, and reveal messages behind a casual privacy slider. |
-| **Notifications** | Opt in to family message alerts and morning appointment reminders on supported devices. |
+| **Today** | Check today's appointments and dinner, then work through compact Morning, Daytime, Evening, Workouts and Chores sections. Expand progress and filter by people, identity and time of day. |
+| **Family identity** | Define what your family values — a connected, playful home, faith, nourishment, movement and time outdoors are the starting pillars. Link routines, events and groceries to those values and track weekly practice, action completion and family contributions. |
+| **Recurring rhythms** | Manage shared and individual routines on daily, selected-day, weekend, weekday and weekly schedules. Change one occurrence without changing the whole series; assign tasks to multiple people or track each participant individually. |
+| **Workouts** | Track workouts in a dedicated checklist section, with individual completion and workout notes. |
+| **Calendar** | View color-coded events in month, week or list layouts. Create all-day, multi-day and recurring events (daily, weekly, every other week, monthly or yearly), edit individual occurrences and check off appointments. |
+| **Meal planning** | View tonight's dinner and the rest of the week's plan, edit dates, keep a recurring dinner menu and record meals in the journal. |
+| **Groceries** | Add groceries quickly, check off shared shopping items and link items to family identity. |
+| **Reflections & encouragement** | A personalized greeting and rotating daily Scripture (ESV) or attributed quote; supported members can complete an evening reflection and review their history. |
+| **Family chat** | Exchange text and compressed photos, receive optional alerts, and reveal messages behind a casual privacy slider. |
+| **Notifications** | Opt in to 7 AM Central encouragement and applicable agenda reminders, family message alerts, and checklist check-ins at 11 AM, 5 PM and 8:45 PM Central when items remain open. |
+| **Export** | Copy or share Today, Rhythms and Calendar views as text; export calendar events as an iCalendar file. |
 | **Home screen widget** | Use Scriptable to see daily completion progress, appointments and dinner without opening the app. |
-
 ## Experience and design
 
 The interface is designed primarily for phones, with compact navigation, readable typography, large date-navigation targets and a time-of-day scenic header. Shared household data is separated from personal viewing preferences, allowing family members to use different filters and priorities without changing each other's experience.
 
-The app is designed around quick check-ins rather than streaks, rankings or engagement incentives.
+Daily progress is information, not a score: the app is designed around quick check-ins rather than rankings or engagement incentives. Its identity-first approach emphasizes meaningful habits and connection over checking boxes for their own sake.
 
 ## How it's built
 
@@ -38,12 +39,12 @@ A lightweight web frontend backed by managed cloud services. No custom applicati
 | **Frontend** | HTML, CSS and JavaScript; responsive views and client-side state. |
 | **Hosting** | GitHub Pages publishes static application files. |
 | **Authentication** | Supabase Auth provides individual accounts and sessions. Invitation codes connect accounts to shared households. |
-| **Database** | PostgreSQL on Supabase stores membership, routines, completions, events, meals, groceries, notes and messages. |
+| **Database** | PostgreSQL on Supabase stores membership, routines, completions, events, identity links, reflections, meals, groceries, notes and messages. |
 | **Authorization** | PostgreSQL row-level security restricts household data according to authenticated membership and applicable roles. |
 | **Synchronization** | Supabase Realtime and refresh queries keep shared views updated. |
 | **Photo storage** | Private Supabase Storage bucket, client-side JPEG compression and short-lived signed URLs. |
 | **Notifications** | Service worker, Web Push, Supabase Edge Functions and scheduled database jobs. |
-| **Device preferences** | Local storage for filters and priorities; Scriptable Keychain for widget session credentials. |
+| **Device preferences** | Local storage for filters, priorities and layout preferences; Scriptable Keychain for widget session credentials. |
 | **iOS widget** | Scriptable JavaScript queries the same backend using the signed-in user's session. |
 
 ```mermaid
@@ -81,8 +82,8 @@ The chat reveal slider is a visual privacy feature, not a second authentication 
 ## Run it locally
 
 ```bash
-git clone https://github.com/thejacobbennett/family-rhythm.git
-cd family-rhythm
+git clone https://github.com/thejacobbennett/family-rhythm-app.git
+cd family-rhythm-app
 python3 -m http.server 8000
 # Open http://localhost:8000
 ```
@@ -91,7 +92,12 @@ The checked-in frontend is configured for the existing hosted backend. For an in
 
 ## Install on iPhone
 
-Open the live app in Safari, choose Share → Add to Home Screen, then sign in. An existing household owner can generate an invitation code for another account. For the widget, install Scriptable and copy [widget.js](widget.js) into a new script, run it to authenticate, and select that script in a Scriptable home screen widget. Widget refresh timing is controlled by iOS.
+1. Open the [live app](https://thejacobbennett.github.io/family-rhythm-app/) in Safari, choose **Share → Add to Home Screen**, and open the new icon.
+2. Sign in. An existing household owner can generate an invitation code for another account.
+3. To install the widget, install Scriptable, copy [widget.js](widget.js) into a script, run it to authenticate if prompted, and select that script in a Scriptable home screen widget. iOS controls refresh timing.
+4. To receive notifications, open the installed web app and enable notifications from Settings.
+
+If upgrading from an older repository URL, replace the old home-screen shortcut and update the widget script. Re-enable notifications from the new installed app if needed. The hosted Supabase household is unchanged.
 
 ## Development history
 
@@ -112,9 +118,9 @@ Planned documentation images: Today checklist, calendar, member selector, chat a
 
 - Complete reproducible database migrations and deployment instructions.
 - Automated browser and household-isolation tests.
-- Household data export and backup controls.
-- Calendar import/export and recurring appointments.
-- Multi-member assignment support in the Scriptable widget.
+- Full household data export and backup controls.
+- Calendar import and expanded interoperability.
+- Expanded per-person and multi-member assignment support in the Scriptable widget.
 - Public demo screenshots with synthetic household data.
 
 ## Credits
