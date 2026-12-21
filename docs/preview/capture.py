@@ -30,8 +30,8 @@ def make_page(browser, width, height, mobile=False):
     page.clock.set_fixed_time(DEMO_TIME)
     page.goto(ORIGIN)
     page.locator('#nav button[data-tab="Today"]').wait_for(state="visible")
-    assert page.locator("#siteTitle").inner_text() == "Family Rhythms"
-    assert "Good morning, Alex" in page.locator("#personalGreeting").inner_text()
+    assert page.locator("#siteTitle").text_content().strip() == "Family Rhythms", (page.locator("#siteTitle").text_content(), errors)
+    assert "Good morning, Alex" in page.locator("#personalGreeting").text_content(), (page.locator("#personalGreeting").text_content(), errors)
     return context, page, errors
 
 def shot(page, errors, name):
@@ -51,12 +51,13 @@ with sync_playwright() as p:
     context, page, errors = make_page(browser, 390, 932, True)
     shot(page, errors, "mobile-today.png")
     page.locator('#nav button[data-tab="Progress"]').click()
-    assert page.get_by_text("A connected, playful family", exact=True).is_visible()
+    assert page.locator("#pillar-togetherness").is_visible()
+    page.locator("#pillar-togetherness summary").click()
     shot(page, errors, "mobile-rhythms.png")
     page.locator('#nav button[data-tab="Calendar"]').click()
     shot(page, errors, "mobile-calendar.png")
     page.locator('#nav button[data-tab="Meals"]').click()
-    assert page.get_by_text("Rest of the week", exact=False).is_visible()
+    assert page.locator('[data-compact-fold="weekly-dinner"]').is_visible()
     shot(page, errors, "mobile-meals.png")
     page.locator('[data-meal-section="Groceries"]').click()
     shot(page, errors, "mobile-groceries.png")
