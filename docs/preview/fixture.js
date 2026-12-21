@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded',()=>{
  user={id:'demo-user',user_metadata:{display_name:'Alex'}}; hid='demo-household'; owner=true;
- siteTitle='Family Rhythms'; householdPeople=['Mama','Daddy']; profileNames={'demo-user':'Alex'};
+ siteTitle='Smith Family Rhythms'; householdPeople=['Mama','Daddy']; profileNames={'demo-user':'Alex'};
  d=new Date();
  const item=(id,title,category,members,kind='Shared',order=0)=>({id,title,category,description:members.length>1?'Assigned multiple: '+JSON.stringify(members):members[0]==='Family'?'':'Assigned: '+members[0],completion_type:kind,frequency:'daily',active:true,sort_order:order,days_of_week:[0,1,2,3,4,5,6],date_overrides:{},created_at:'2026-12-01T12:00:00Z'});
  habits=[

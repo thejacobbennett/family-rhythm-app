@@ -30,7 +30,7 @@ def make_page(browser, width, height, mobile=False):
     page.clock.set_fixed_time(DEMO_TIME)
     page.goto(ORIGIN)
     page.locator('#nav button[data-tab="Today"]').wait_for(state="visible")
-    assert page.locator("#siteTitle").text_content().strip() == "Family Rhythms", (page.locator("#siteTitle").text_content(), errors)
+    assert page.locator("#siteTitle").text_content().strip() == "Smith Family Rhythms", (page.locator("#siteTitle").text_content(), errors)
     assert "Good morning, Alex" in page.locator("#personalGreeting").text_content(), (page.locator("#personalGreeting").text_content(), errors)
     return context, page, errors
 
