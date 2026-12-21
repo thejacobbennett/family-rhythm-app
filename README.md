@@ -4,6 +4,8 @@
 
 [**Live app → Bennett Family Rhythms**](https://thejacobbennett.github.io/family-rhythm-app/) · Installable web app · Shared household accounts · iPhone home screen widget
 
+![Family Rhythms Today view: greeting, calendar, dinner and the day's checklist](docs/screenshots/home.png)
+
 ## Why it exists
 
 Family life involves more than a calendar or a to-do list. Recurring responsibilities, school schedules, appointments, meals and everyday communication are closely connected, but often scattered across different tools. Bennett Family Rhythms brings these together in a simple daily experience designed to support family life without encouraging more screen time.
@@ -24,6 +26,19 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 | **Notifications** | Opt in to 7 AM Central encouragement and applicable agenda reminders, family message alerts, and checklist check-ins at 11 AM, 5 PM and 8:45 PM Central when items remain open. |
 | **Export** | Copy or share Today, Rhythms and Calendar views as text; export calendar events as an iCalendar file. |
 | **Home screen widget** | Use Scriptable to see daily completion progress, appointments and dinner without opening the app. |
+
+<table>
+<tr>
+<td width="33%"><img src="docs/screenshots/mobile-rhythms.png" alt="Rhythms on a phone: the family's identity pillars and weekly progress"></td>
+<td width="33%"><img src="docs/screenshots/mobile-calendar.png" alt="Calendar on a phone: color-coded appointments in the monthly view"></td>
+<td width="33%"><img src="docs/screenshots/mobile-meals.png" alt="Meals on a phone: dinner plan for the whole week"></td>
+</tr>
+</table>
+
+More: [Today on a phone](docs/screenshots/mobile-today.png) · [Groceries](docs/screenshots/mobile-groceries.png)
+
+*Screenshots show fictional household data rendered in the actual application; no private family records are included.*
+
 ## Experience and design
 
 The interface is designed primarily for phones, with compact navigation, readable typography, large date-navigation targets and a time-of-day scenic header. Shared household data is separated from personal viewing preferences, allowing family members to use different filters and priorities without changing each other's experience.
@@ -78,6 +93,7 @@ The chat reveal slider is a visual privacy feature, not a second authentication 
 | `widget.js` | Scriptable home screen widget |
 | `icon.svg`, `apple-touch-icon.png` | Application icons |
 | `supabase/` | Selected database setup scripts; not a complete reproducible migration history |
+| `docs/screenshots/` | Screenshots of the application with fictional data |
 
 ## Run it locally
 
@@ -110,10 +126,6 @@ See [CHANGELOG.md](CHANGELOG.md) for the combined development record, including 
 - JavaScript syntax checks on application changes; device testing is iterative rather than a comprehensive automated browser test suite.
 - Shared backend and client-side preferences kept separate to support multiple users and devices.
 
-## Screenshots
-
-Planned documentation images: Today checklist, calendar, member selector, chat and home screen widget. Screenshots will use fictional demonstration data rather than private household content.
-
 ## Roadmap
 
 - Complete reproducible database migrations and deployment instructions.
@@ -121,7 +133,6 @@ Planned documentation images: Today checklist, calendar, member selector, chat a
 - Full household data export and backup controls.
 - Calendar import and expanded interoperability.
 - Expanded per-person and multi-member assignment support in the Scriptable widget.
-- Public demo screenshots with synthetic household data.
 
 ## Credits
 
