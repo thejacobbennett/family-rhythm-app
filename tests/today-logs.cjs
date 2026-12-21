@@ -1,0 +1,72 @@
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),os=require('os');
+const demoDir=fs.mkdtempSync(path.join(os.tmpdir(),'family-rhythm-test-'));
+let src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const mock = `<script>window.supabase={createClient:()=>({from(table){
+  let op,payload,filters={};
+  const q={update(x){op='update';payload=x;return q},insert(x){op='insert';payload=x;return q},select(){return q},eq(k,v){filters[k]=v;return q},delete(){op='delete';return q},in(k,v){filters[k]=v;return q},then(ok,fail){try{
+    let rows=JSON.parse(localStorage.getItem('fixture:'+table)||'[]'),data=null;
+    if(op==='update'){rows=rows.map(r=>r.id===filters.id?{...r,...payload}:r)}
+    else if(op==='insert'){const r={...payload,id:'c'+(rows.length+1),completed_by:'demo-user'};rows.push(r);data=[{id:r.id}]}
+    else if(op==='delete'){rows=rows.filter(r=>!(Array.isArray(filters.id)?filters.id.includes(r.id):r.id===filters.id))}
+    localStorage.setItem('fixture:'+table,JSON.stringify(rows));
+    ok({data,error:null})
+  }catch(e){fail(e)}}};return q
+}})};</script>`;
+const fixture=`document.addEventListener('DOMContentLoaded',()=>{
+ user={id:'demo-user',user_metadata:{display_name:'Alex'}};hid='demo-household';owner=true;
+ siteTitle='Smith Family Rhythms';householdPeople=['Mama','Daddy','Eli','Nora'];profileNames={'demo-user':'Alex'};
+ d=new Date();
+ const item=(id,title,category,members,kind='Shared',order=0)=>({id,title,category,description:members.length>1?'Assigned multiple: '+JSON.stringify(members):members[0]==='Family'?'':'Assigned: '+members[0],completion_type:kind,frequency:'daily',active:true,sort_order:order,days_of_week:[0,1,2,3,4,5,6],date_overrides:{},created_at:'2026-12-01T12:00:00Z'});
+ const initialHabits=[item('school','School and learning','Daytime',['Eli','Nora'],'Individual',1),item('activity','Music lesson','Daytime',['Nora'],'Individual',2),item('other','Arts and crafts','Daytime',['Eli'],'Individual',3),item('parent','Laundry','Daytime',['Mama'],'Individual',4),item('workout','Workout and shower','Workouts',['Mama','Daddy'],'Individual',1)];
+ initialHabits[0].date_overrides[dateKey(d)]={title:'School and learning',activity_notes:{Eli:'Reading practice'}};
+ initialHabits[4].date_overrides[dateKey(d)]={workout_notes:{Daddy:'3-mile run'}};
+ if(!localStorage.getItem('fixture:habits'))localStorage.setItem('fixture:habits',JSON.stringify(initialHabits));
+ if(!localStorage.getItem('fixture:completions'))localStorage.setItem('fixture:completions','[]');
+ load=async()=>{habits=JSON.parse(localStorage.getItem('fixture:habits'));comps=JSON.parse(localStorage.getItem('fixture:completions'))};
+ load().then(()=>{hideApp(false);revealApp();status('');render()});
+});`;
+src=src.replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>',mock);
+assert.equal(src.split('boot();').length,2);src=src.replace('boot();',fixture);
+fs.writeFileSync(path.join(demoDir,'demo.html'),src);
+(async()=>{
+ const browser=await chromium.launch({args:['--no-sandbox']});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/Chicago'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-21T18:00:00Z'));
+ await page.goto('file://'+path.join(demoDir,'demo.html'));await page.locator('#todayProgressDisclosure').waitFor();
+ const panel=page.locator('#todayProgressDisclosure'),today=page.locator('#now'),school=(name)=>page.locator('[data-task-note="school"][data-task-person="'+name+'"]'),activity=page.locator('[data-task-note="activity"]'),other=page.locator('[data-task-note="other"]'),workout=page.locator('[data-task-note="workout"][data-task-person="Daddy"]');
+ const ensureGroup=async(name)=>{const b=page.locator('.simpleGroupHeading').filter({hasText:name});if(await b.getAttribute('aria-expanded')==='false')await b.click();};
+ const waitSaved=()=>page.waitForFunction(()=>!busy&&!document.querySelector('#workoutForm'));
+ const log=async(b,value)=>{await b.click();await page.locator('#workoutText').fill(value);await page.locator('#workoutForm button[type="submit"]').click();await waitSaved();};
+ assert.equal(await panel.evaluate(el=>el.open),false);
+ await ensureGroup('Daytime');assert.equal(await school('Eli').innerText(),'Reading practice');assert.equal(await school('Nora').innerText(),'+ Log school');
+ assert.equal(await activity.innerText(),'+ Log details');assert.equal(await other.innerText(),'+ Log details');assert.equal(await page.locator('[data-task-note="parent"]').count(),0);
+ await log(school('Nora'),'Math lesson; phonics');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');assert.equal(await school('Eli').innerText(),'Reading practice');
+ await log(activity,'Practiced piano');assert.equal(await activity.innerText(),'Practiced piano');
+ await log(other,'Painted a watercolor');assert.equal(await other.innerText(),'Painted a watercolor');
+ await page.locator('[data-person-check="school"][data-participant="Nora"]').check();await page.waitForFunction(()=>!busy);assert.equal(await page.locator('[data-person-check="school"][data-participant="Nora"]').isChecked(),true);assert.equal(await page.locator('[data-person-check="school"][data-participant="Eli"]').isChecked(),false);
+ await ensureGroup('Workouts');assert.equal(await workout.innerText(),'3-mile run');await log(workout,'4-mile run');assert.equal(await workout.innerText(),'4-mile run');
+ const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('fixture:habits')));
+ assert.equal(stored.find(h=>h.id==='school').date_overrides['2026-12-21'].title,'School and learning');
+ assert.equal(stored.find(h=>h.id==='school').date_overrides['2026-12-21'].activity_notes.Nora,'Math lesson; phonics');
+ assert.equal(stored.find(h=>h.id==='workout').date_overrides['2026-12-21'].workout_notes.Daddy,'4-mile run');
+ await page.locator('#prev').click();await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'+ Log school');await log(school('Nora'),'Yesterday: spelling');
+ await today.click();await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
+ await page.locator('#prev').click();await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Yesterday: spelling');
+ await today.click();await ensureGroup('Daytime');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.exported=value}});exportDialog()});
+ await page.locator('#exportCopy').click();const exported=await page.evaluate(()=>window.exported);assert.match(exported,/School and learning — Nora · Math lesson; phonics/);assert.match(exported,/School and learning — Eli · Reading practice/);assert.match(exported,/Music lesson — Nora · Practiced piano/);assert.match(exported,/Workout and shower — Daddy · 4-mile run/);
+ await page.locator('#exportClose').click();
+ await panel.locator('summary').click();assert.equal(await panel.evaluate(el=>el.open),true);
+ await page.locator('[data-progress-person="Nora"]').click();assert.equal(await panel.evaluate(el=>el.open),true);assert.match(await panel.locator('summary').innerText(),/Nora/);
+ await page.reload();await panel.waitFor();assert.equal(await panel.evaluate(el=>el.open),false);assert.match(await panel.locator('summary').innerText(),/Nora/);
+ await panel.locator('summary').click();await page.locator('#clearProgressFilter').click();await panel.locator('summary').click();assert.equal(await panel.evaluate(el=>el.open),false);
+ await page.evaluate(()=>{savePrefs({previousToday:true});render()});assert.equal(await panel.evaluate(el=>el.open),false);
+ await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
+ await log(school('Nora'),'');assert.equal(await school('Nora').innerText(),'+ Log school');assert.equal(await school('Eli').innerText(),'Reading practice');
+ await page.locator('#undoButton').click();await page.waitForFunction(()=>!busy);assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; no page errors.');
+ }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exit(1)});
