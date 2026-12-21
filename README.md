@@ -37,7 +37,7 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 
 More: [Today on a phone](docs/screenshots/mobile-today.png) · [Groceries](docs/screenshots/mobile-groceries.png)
 
-*Screenshots show fictional household data rendered in the actual application; no private family records are included.*
+*Screenshots depict the fictional Smith household in the actual application; no private family records are included.*
 
 ## Experience and design
 
