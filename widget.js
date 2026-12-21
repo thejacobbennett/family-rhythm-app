@@ -2,7 +2,7 @@
 // Run in Scriptable first to sign in. Widget parameter: All or assignment name.
 const base='https://hadpgsczihdxplcvvffq.supabase.co';
 const key='sb_publishable_-1wC6yXBf4iQdUvoDpHPYA_NFoX6Mo3';
-const site='https://thejacobbennett.github.io/family-rhythm/';
+const site='https://thejacobbennett.github.io/family-rhythm-app/';
 const storage='family-rhythms-session-v2';
 const green=new Color('#fffdf6'), muted=new Color('#e7ede1');
 async function request(path,token,body){
