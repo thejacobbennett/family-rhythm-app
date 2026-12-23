@@ -67,7 +67,47 @@ fs.writeFileSync(path.join(demoDir,'demo.html'),src);
  await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
  await log(school('Nora'),'');assert.equal(await school('Nora').innerText(),'+ Log school');assert.equal(await school('Eli').innerText(),'Reading practice');
  await page.locator('#undoButton').click();await page.waitForFunction(()=>!busy);assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
+
+ // Right-swipe reveals one trash action; taps and vertical scrolling remain safe.
+ const client=await page.context().newCDPSession(page);
+ const touchDrag=async(locator,dx,dy=0,offsetX=null)=>{
+   await locator.evaluate(el=>el.scrollIntoView({block:'center'}));
+   const box=await locator.boundingBox();assert.ok(box);
+   const x=box.x+(offsetX??Math.min(22,box.width/2)),y=box.y+Math.min(12,box.height/2);
+   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   for(const k of [.2,.45,.7,1]){await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*k,y:y+dy*k}]});await page.waitForTimeout(12)}
+   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(220);
+ };
+ const swipeRow=id=>page.locator('[data-habit-swipe="'+id+'"]');
+ const trash=id=>swipeRow(id).locator('.habitSwipeDelete');
+ const schoolRow=swipeRow('school'),activityRow=swipeRow('activity');
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true');
+ const childCheck=page.locator('[data-person-check="school"][data-participant="Eli"]');
+ await touchDrag(childCheck,105);
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'false');
+ assert.equal(await childCheck.isChecked(),false,'swiping a checkbox must not check it');
+ assert.equal(await page.locator('#workoutForm').count(),0);
+ await touchDrag(schoolRow,-100,0,155);
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true');
+ await touchDrag(schoolRow,4,-75);
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true','vertical scrolling must not reveal delete');
+ await touchDrag(schoolRow,105);assert.equal(await trash('school').getAttribute('aria-hidden'),'false');
+ await touchDrag(activityRow,105);assert.equal(await trash('school').getAttribute('aria-hidden'),'true');assert.equal(await trash('activity').getAttribute('aria-hidden'),'false');
+ await trash('activity').click();await page.locator('#actionDialog[open]').waitFor();assert.match(await page.locator('#actionTitle').innerText(),/this date/);
+ await page.locator('#actionKeep').click();await page.locator('#actionDialog[open]').waitFor({state:'hidden'});assert.equal(await activityRow.count(),1);
+ await touchDrag(activityRow,105);await trash('activity').click();await page.locator('#actionConfirm').click();
+ await page.waitForFunction(()=>!busy&&!document.querySelector('[data-habit-swipe="activity"]'));
+ let removed=await page.evaluate(()=>JSON.parse(localStorage.getItem('fixture:habits')).find(h=>h.id==='activity'));
+ assert.equal(removed.active,true);assert.equal(removed.date_overrides['2026-12-21'].skip,true);assert.equal(removed.date_overrides['2026-12-21'].activity_notes.Nora,'Practiced piano');
+ await page.locator('#undoButton').click();await page.waitForFunction(()=>!busy&&document.querySelector('[data-habit-swipe="activity"]'));
+ assert.equal(await activity.innerText(),'Practiced piano');
+ // Recurring lists have a different, explicit removal scope.
+ await page.locator('[data-tab="Progress"]').click();await page.locator('[data-rhythm-section="Progress"]').click();
+ const fold=page.locator('[data-compact-fold="daily:Daytime"]');
+ if(await fold.count()&&!(await fold.evaluate(el=>el.open)))await fold.locator('summary').click();
+ await swipeRow('school').waitFor();await touchDrag(swipeRow('school'),105);await trash('school').click();
+ assert.match(await page.locator('#actionTitle').innerText(),/recurring habit/);await page.locator('#actionKeep').click();
  assert.deepEqual(errors,[]);
- console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; no page errors.');
+ console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
  }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exit(1)});
