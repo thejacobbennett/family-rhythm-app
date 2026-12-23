@@ -10,6 +10,8 @@ This project began as a household routine tracker and evolved through a redesign
 
 - **December 21:** Added date-specific school and activity logs alongside individual check-offs, included them in checklist exports, and made Today progress filters collapsed by default in both layouts.
 
+- **December 23:** Added right-swipe removal actions on habit rows, with confirmation, date-versus-recurring scope, and Undo.
+
 ## Commit archive
 
 Earlier entries were retrieved from GitHub before repository consolidation; subsequent current-track commits are recorded below. Original hashes are retained for provenance; links to the retired repository may stop working after deletion. This archive is documentation, not a merged Git ancestry.

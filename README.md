@@ -14,7 +14,7 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 
 | Area | What you can do |
 | --- | --- |
-| **Today** | Check today's appointments and dinner, then work through compact Morning, Daytime, Evening, Workouts and Chores sections. The progress and filter panel is collapsed by default; expand it to filter by people, identity and time of day. |
+| **Today** | Check today's appointments and dinner, then work through compact Morning, Daytime, Evening, Workouts and Chores sections. The progress and filter panel is collapsed by default; expand it to filter by people, identity and time of day. Swipe right on a habit to reveal a delete action for the selected date. |
 | **Family identity** | Define what your family values — a connected, playful home, faith, nourishment, movement and time outdoors are the starting pillars. Link routines, events and groceries to those values and track weekly practice, action completion and family contributions. |
 | **Recurring rhythms** | Manage shared and individual routines on daily, selected-day, weekend, weekday and weekly schedules. Change one occurrence without changing the whole series; assign tasks to multiple people or track each participant individually. |
 | **Daily logs** | Record individual workout, school, and activity details alongside check-offs. Notes are tied to the person and date for later review. |
