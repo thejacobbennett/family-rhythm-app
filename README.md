@@ -35,11 +35,20 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 </tr>
 </table>
 
+<table>
+<tr>
+<td width="25%"><a href="docs/screenshots/mobile-progress.png"><img src="docs/screenshots/mobile-progress.png" alt="Expanded daily progress by family member with a misty sunrise header"></a><br><sub>Daily progress</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-routines.png"><img src="docs/screenshots/mobile-routines.png" alt="Recurring family routines with a sunlit forest path header"></a><br><sub>Recurring routines</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-calendar-list.png"><img src="docs/screenshots/mobile-calendar-list.png" alt="Weekly calendar agenda with a golden countryside header"></a><br><sub>Weekly agenda</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-reflections.png"><img src="docs/screenshots/mobile-reflections.png" alt="Personal reflection history with a starry mountain night header"></a><br><sub>Daily reflections</sub></td>
+</tr>
+</table>
+
 More: [Today on a phone](docs/screenshots/mobile-today.png) · [Swipe-to-delete](docs/screenshots/mobile-habit-actions.png) · [Groceries](docs/screenshots/mobile-groceries.png)
 
-*Screenshots depict the fictional Smith household in the actual application, with its rotating morning, daytime and evening scenic photos; no private family records are included.*
+*Screenshots depict the fictional Smith household in the actual application, with its rotating morning, daytime, evening and nighttime scenic photos; no private family records are included.*
 
-Header photography: [Valentin](https://unsplash.com/photos/C3XFOAc2Va8), [Afieq Abdillah](https://unsplash.com/photos/QCJRTBkVq4Y), and [Inga Gaile](https://unsplash.com/photos/hCOTOIdpjgM) on Unsplash.
+Header photography: [Valentin](https://unsplash.com/photos/C3XFOAc2Va8), [Afieq Abdillah](https://unsplash.com/photos/QCJRTBkVq4Y), [Inga Gaile](https://unsplash.com/photos/hCOTOIdpjgM), [Michael Beier](https://unsplash.com/photos/3oZBgFd5JHA), [Ingmar](https://unsplash.com/photos/R9tPheZuGnA), [Simona Sergi](https://unsplash.com/photos/f-ok8PHgN8M), and [Colin Lloyd](https://unsplash.com/photos/7DlP-W1rC6I) on Unsplash.
 
 ## Experience and design
 
