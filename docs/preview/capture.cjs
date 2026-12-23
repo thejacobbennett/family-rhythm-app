@@ -8,6 +8,12 @@ assert.equal(source.split(clientTag).length,2);assert.equal(source.split('boot()
 source=source.replace(clientTag,()=>'<script>window.supabase={createClient:()=>Object.freeze({})};</script>').replace('boot();',()=>fixture);
 const origin='https://family-rhythms-example.invalid/';
 const photoPool=new Set([...source.slice(source.indexOf('const photoPools='),source.indexOf('function centralDayNumber')).matchAll(/"([A-Za-z0-9_-]{11})"/g)].map(m=>m[1]));
+// Exact public image URLs verified on the corresponding Unsplash photo pages.
+const photoURLs={
+  "C3XFOAc2Va8": "https://images.unsplash.com/photo-1774112034535-f037b32b5884?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+  "QCJRTBkVq4Y": "https://images.unsplash.com/photo-1792706886854-54db96460d9b?q=80&w=891&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+  "hCOTOIdpjgM": "https://images.unsplash.com/photo-1758195437166-a95e62c0590f?q=80&w=685&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
+};
 const cache=new Map();
 const fixedTime=hour=>new Date(Date.UTC(2026,11,23,hour+6));
 async function routeHandler(route){
@@ -17,7 +23,8 @@ async function routeHandler(route){
  if(uri.protocol==='https:'&&uri.hostname==='unsplash.com'&&m&&photoPool.has(m[1])){
    try{
      if(!cache.has(url)){
-       const response=await route.fetch({timeout:25000,maxRedirects:6,maxRetries:1}),contentType=response.headers()['content-type']||'';
+       assert.ok(photoURLs[m[1]],'Expected verified photo ID '+m[1]);
+       const response=await route.fetch({url:photoURLs[m[1]],timeout:25000,maxRedirects:4,maxRetries:1}),contentType=response.headers()['content-type']||'';
        assert.ok(response.ok()&&contentType.startsWith('image/'),[response.status(),contentType,url].join(' '));
        const body=await response.body();assert.ok(body.length>5000);cache.set(url,{body,contentType});
        console.log('Downloaded real header:',m[1],body.length,contentType);
