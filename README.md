@@ -134,7 +134,17 @@ See [CHANGELOG.md](CHANGELOG.md) for the combined development record, including 
 
 - Small, descriptive commits and incremental improvements driven by real household use.
 - AI-assisted implementation with human-directed product decisions, architecture and feedback.
-- JavaScript syntax checks on application changes; device testing is iterative rather than a comprehensive automated browser test suite.
+- JavaScript syntax checks and a focused Playwright regression suite for Today. The test uses a fictional household with a simulated backend to check per-person/date school and activity notes, workouts, export, collapsed filters, and swipe actions. It does not test live Supabase access policies, sync, push delivery, or production household isolation; device testing is iterative.
+
+To reproduce the Today regression locally with Node 22:
+
+```bash
+npm install --no-save playwright@1.56.1
+npx playwright install chromium
+node tests/today-logs.cjs
+```
+
+The workflow [Today checklist regression](.github/workflows/today-logs.yml) runs on changes to the Today frontend or its tests. The suite is intentionally scoped to the checklist, not a security certification.
 - Shared backend and client-side preferences kept separate to support multiple users and devices.
 
 ## Roadmap
