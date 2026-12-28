@@ -32,7 +32,7 @@
 .basicChecklist .checklistTitle .assignment{display:block;font-size:12px;font-weight:400;color:#71806b;margin-top:2px;text-decoration:none}
 .basicChecklist .itemIcons{margin-left:5px;opacity:.75}
 .basicChecklist .itemIcons svg{width:14px;height:14px}
-.basicChecklist .checklistMainLabel input:checked+.checklistTitle,.basicChecklist .checklistSubrow input:checked+span,.basicChecklist .checklistComplete{color:#788474;text-decoration:line-through}
+.basicChecklist .checklistMainLabel input:checked+.checklistTitle,.basicChecklist .checklistPersonNames input:checked+span,.basicChecklist .checklistComplete{color:#788474;text-decoration:line-through}
 .basicChecklist input[type=checkbox]{appearance:none;-webkit-appearance:none;width:23px;height:23px;flex:0 0 23px;margin:0;border:1.6px solid #acb6a6;border-radius:50%;background:#fffdf9;display:inline-grid;place-items:center;cursor:pointer}
 .basicChecklist input[type=checkbox]:checked{background:#52694d;border-color:#52694d}
 .basicChecklist input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
@@ -41,10 +41,15 @@
 .basicChecklist .compactTaskEdit:hover,.basicChecklist .compactTaskEdit:focus-visible{color:#52694d;background:#f0f2ea}
 .basicChecklist .checklistMulti{padding:10px 0 7px}
 .basicChecklist .checklistMulti>.checklistTitle{padding-left:2px;margin-bottom:3px}
-.basicChecklist .checklistSubrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;padding:0 0 2px}
-.basicChecklist .checklistSubrow label{display:flex;align-items:center;flex:1 1 108px;gap:9px;min-width:0;min-height:36px;padding:4px 0;border:0;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
-.basicChecklist .checklistSubrow input[type=checkbox]{width:21px;height:21px;flex-basis:21px}
-.basicChecklist .checklistSubrow .workoutNoteButton{flex:1 1 140px;min-height:36px;line-height:1.35}
+/* Multiple assignments read as a single comma-delimited line; each person remains checkable. */
+.basicChecklist .checklistPersonNames{display:flex;flex-wrap:wrap;align-items:center;gap:0 7px}
+.basicChecklist .checklistPersonNames label{display:inline-flex;align-items:center;gap:5px;min-height:36px;min-width:0;padding:3px 0;border:0;font-size:13px;color:#65735f;cursor:pointer;overflow-wrap:anywhere}
+.basicChecklist .checklistPersonNames input[type=checkbox]{width:20px;height:20px;flex-basis:20px}
+.basicChecklist .checklistComma{color:#899383}
+.basicChecklist .checklistPersonNotes{display:grid;gap:0;padding:0 0 0 2px}
+.basicChecklist .checklistNoteRow{display:flex;align-items:baseline;gap:6px;min-width:0}
+.basicChecklist .checklistNotePerson{flex:0 0 auto;max-width:45%;font-size:12px;color:#71806b;overflow-wrap:anywhere}
+.basicChecklist .checklistNoteRow .workoutNoteButton{flex:1;min-width:0;min-height:30px;padding:3px 2px}
 .basicChecklist .checklistSingleNote{padding:0 0 5px 34px;margin-top:-4px}
 .basicChecklist .workoutNoteButton{display:block;max-width:100%;border:0;border-radius:5px;background:transparent;color:#536c4c;text-align:left;padding:5px 2px;min-height:32px;font-size:12px;line-height:1.4;font-weight:500;white-space:normal;overflow-wrap:anywhere}
 .basicChecklist .workoutNoteButton.hasNote{background:transparent;color:#6b7765;font-weight:400}
@@ -212,7 +217,9 @@ function compactDetailedTask(h){
  const edit='<button type="button" data-edit-id="'+id+'" aria-label="Edit '+esc(a.title)+'" class="compactTaskEdit">✎</button>';
  let body='';
  if(isIndividual&&names.length!==1){
-   body='<div class="compactTaskBody checklistMulti"><div class="checklistTitle '+(allDone?'checklistComplete':'')+'">'+title+'</div>'+names.map(n=>'<div class="checklistSubrow"><label>'+checkInput(n)+'<span>'+esc(n)+'</span></label>'+(kind?noteButton(n):'')+'</div>').join('')+'</div>';
+   const nameList='<div class="checklistPersonNames">'+names.map((n,i)=>'<label>'+checkInput(n)+'<span>'+esc(n)+(i<names.length-1?'<span class="checklistComma" aria-hidden="true">, </span>':'')+'</span></label>').join('')+'</div>';
+   const notes=kind?'<div class="checklistPersonNotes">'+names.map(n=>'<div class="checklistNoteRow"><span class="checklistNotePerson">'+esc(n)+':</span>'+noteButton(n)+'</div>').join('')+'</div>':'';
+   body='<div class="compactTaskBody checklistMulti"><div class="checklistTitle '+(allDone?'checklistComplete':'')+'">'+title+'</div>'+nameList+notes+'</div>';
  }else{
    const name=names[0]||'Family',assignment=name!=='Family'?'<small class="assignment">'+esc(name)+'</small>':'';
    body='<div class="compactTaskBody"><label class="checklistMainLabel">'+checkInput(name)+'<span class="checklistTitle">'+title+assignment+'</span></label>'+(kind?'<div class="checklistSingleNote">'+noteButton(name)+'</div>':'')+'</div>';
