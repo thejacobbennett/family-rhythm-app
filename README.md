@@ -14,7 +14,7 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 
 | Area | What you can do |
 | --- | --- |
-| **Today** | Check today's appointments and dinner, then work through compact Morning, Daytime, Evening, Workouts and Chores sections. The progress and filter panel is collapsed by default; expand it to filter by people, identity and time of day. Swipe right on a habit to reveal a delete action for the selected date. |
+| **Today** | Start with daily essentials, then expand Morning, Daytime, Evening or Chores for other scheduled rhythms. Choose Daily essential, Tracked routine or Routine only when editing an item. Reference-only reminders do not count toward checklist progress; completed items fold into a separate section. Filter by people, identity and time of day. Swipe right on a habit to reveal a delete action for the selected date. |
 | **Family identity** | Define what your family values — a connected, playful home, faith, nourishment, movement and time outdoors are the starting pillars. Link routines, events and groceries to those values and track weekly practice, action completion and family contributions. |
 | **Recurring rhythms** | Manage shared and individual routines on daily, selected-day, weekend, weekday and weekly schedules. Change one occurrence without changing the whole series; assign tasks to multiple people or track each participant individually. |
 | **Daily logs** | Record individual workout, school, and activity details alongside check-offs. Notes are tied to the person and date for later review. |
@@ -23,7 +23,7 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 | **Groceries** | Add groceries quickly, check off shared shopping items and link items to family identity. |
 | **Reflections & encouragement** | A personalized greeting and rotating daily Scripture (ESV) or attributed quote; supported members can complete an evening reflection and review their history. |
 | **Family chat** | Exchange text and compressed photos, receive optional alerts, and reveal messages behind a casual privacy slider. |
-| **Notifications** | Opt in to 7 AM Central encouragement and applicable agenda reminders, family message alerts, and checklist check-ins at 11 AM, 5 PM and 8:45 PM Central when items remain open. |
+| **Notifications** | Opt in to 7 AM Central encouragement and applicable agenda reminders, family message alerts, and checklist check-ins at 11 AM, 5 PM and 8:45 PM Central when tracked items remain open (routine-only reminders are excluded). |
 | **Export** | Copy or share Today, Rhythms and Calendar views as text, including logged task details; export calendar events as an iCalendar file. |
 | **Home screen widget** | Use Scriptable to see daily completion progress, appointments and dinner without opening the app. |
 
