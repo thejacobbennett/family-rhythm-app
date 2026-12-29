@@ -156,7 +156,7 @@ async function checkAuth(browser){
  assert.equal(await schoolNames.locator('.checklistComma').count(),1);
  assert.equal(await shared.evaluate(el=>getComputedStyle(el).borderRadius),'50%');
  assert.ok(await page.locator('.basicChecklist').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'checklist must fit mobile width');
- try{await shared.check({timeout:5000});}catch(e){console.error('Shared click diagnostic:',await shared.evaluate(el=>({checked:el.checked,handler:typeof el.onchange,hit:document.elementFromPoint(el.getBoundingClientRect().x+el.getBoundingClientRect().width/2,el.getBoundingClientRect().y+el.getBoundingClientRect().height/2)?.outerHTML?.slice(0,300),stored:localStorage.getItem('fixture:completions'),status:document.getElementById('status')?.textContent})),errors);throw e;}await page.waitForFunction(()=>!busy);assert.equal(await shared.isChecked(),true);
+ await shared.check();await page.waitForFunction(()=>!busy);assert.equal(await shared.isChecked(),true);
  await assigned.check();await page.waitForFunction(()=>!busy);assert.equal(await assigned.isChecked(),true);
  await shared.uncheck();await page.waitForFunction(()=>!busy);assert.equal(await shared.isChecked(),false);
  assert.equal(await school('Eli').innerText(),'Reading practice');assert.equal(await school('Nora').innerText(),'+ Log school');
