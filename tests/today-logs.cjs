@@ -84,6 +84,46 @@ async function checkDesktop(browser){
  await page.locator('.todayWorkspace').waitFor({state:'detached'});assert.equal(await page.locator('.basicChecklist').isVisible(),true);assert.ok(await noOverflow(),'responsive resize back to mobile must not overflow');
  assert.deepEqual(errors,[]);await page.close();console.log('PASS: desktop rail navigation, side-by-side Today, responsive calendar/list, Rhythms and Meals layouts, independent workout check-offs, tablet and mobile resize.');
 }
+async function checkLandscape(browser){
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/Chicago'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-21T18:00:00Z'));
+ await page.goto('file://'+path.join(demoDir,'demo.html'));await page.locator('#todayProgressDisclosure').waitFor();
+ const nav=page.locator('#nav'),panel=page.locator('#todayProgressDisclosure'),workspace=page.locator('.todayWorkspace');
+ const noOverflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
+ const bounds=async el=>{const b=await el.boundingBox();assert.ok(b);return b};
+ const sideBySide=async(left,right)=>{const a=await bounds(left),b=await bounds(right);assert.ok(a.x+a.width<=b.x+1&&Math.abs(a.y-b.y)<3,'landscape panels must be side by side')};
+ assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'row');
+ assert.equal(await panel.evaluate(el=>el.open),false);
+ const selectedDate=await page.locator('#date').textContent();
+ await page.setViewportSize({width:844,height:390});await workspace.waitFor();
+ await page.locator('#nav [data-tab="Settings"]').waitFor();
+ assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'column');
+ assert.ok((await bounds(nav)).width<90,'phone landscape navigation should use a compact rail');
+ assert.equal(await page.locator('#chatToggle').isVisible(),false);
+ assert.equal(await panel.evaluate(el=>el.open),true,'desktop progress should default open after rotation');
+ assert.equal(await page.locator('#date').textContent(),selectedDate);
+ await sideBySide(page.locator('.todayMain'),page.locator('.todayContext'));
+ assert.ok(await noOverflow(),'844px landscape Today must fit the viewport');
+ const mama=page.locator('[data-person-check="workout"][data-participant="Mama"]');
+ await mama.check();await page.waitForFunction(()=>!busy);assert.equal(await mama.isChecked(),true);
+ await nav.locator('[data-tab="Calendar"]').click();await page.locator('[data-calendar-mode="Month"]').click();
+ await sideBySide(page.locator('.calendarGridPanel'),page.locator('.agendaDay'));assert.ok(await noOverflow(),'844px landscape Calendar must fit the viewport');
+ await nav.locator('[data-tab="Meals"]').click();await sideBySide(page.locator('.mealFocus'),page.locator('#view>.calmSection'));assert.ok(await noOverflow(),'landscape Meals must fit the viewport');
+ await nav.locator('[data-tab="Today"]').click();
+ await page.setViewportSize({width:667,height:375});await sideBySide(page.locator('.todayMain'),page.locator('.todayContext'));assert.ok(await noOverflow(),'667px landscape Today must fit the viewport');
+ await page.setViewportSize({width:568,height:320});await workspace.waitFor({state:'detached'});assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'column');assert.ok(await noOverflow(),'very small landscape screens use a desktop rail without forcing two columns');
+ await page.setViewportSize({width:390,height:844});await page.locator('#nav [data-tab="Settings"]').waitFor({state:'detached'});
+ assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'row');
+ assert.equal(await panel.evaluate(el=>el.open),false,'rotation back restores portrait progress preference');
+ assert.equal(await page.locator('#chatToggle').isVisible(),true);
+ await page.locator('.simpleGroupHeading').filter({hasText:'Workouts'}).evaluate(el=>{if(el.getAttribute('aria-expanded')==='false')el.click()});
+ assert.equal(await mama.isChecked(),true,'workout completion persists when switching layouts');
+ assert.equal(await page.locator('#date').textContent(),selectedDate);assert.ok(await noOverflow());
+ // A fresh landscape visit must select desktop directly, without a portrait-first render.
+ await page.setViewportSize({width:844,height:390});await page.reload();await workspace.waitFor();assert.equal(await panel.evaluate(el=>el.open),true);assert.equal(await mama.isChecked(),true);
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS: phone rotation, compact landscape rail, split workspace, calendar and meals, narrow landscape fallback, portrait preferences, date and completion persistence.');
+}
 async function checkAuth(browser){
  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
@@ -246,6 +286,7 @@ async function checkAuth(browser){
  assert.match(await page.locator('#actionTitle').innerText(),/recurring habit/);await page.locator('#actionKeep').click();
  assert.deepEqual(errors,[]);
  await checkDesktop(browser);
+ await checkLandscape(browser);
  await checkAuth(browser);
  console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
  }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
