@@ -1,6 +1,8 @@
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{chromium}=require('playwright'),os=require('os');
 const demoDir=fs.mkdtempSync(path.join(os.tmpdir(),'family-rhythm-test-'));
 let src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const extractPolicy=s=>s.slice(s.indexOf('// Shared tracking policy.'),s.indexOf('\n}',s.indexOf('function trackingModeForDate'))+2);
+assert.equal(extractPolicy(src),extractPolicy(fs.readFileSync(path.join(__dirname,'..','widget.js'),'utf8')),'widget and web tracking policies must match');
 const mock = `<script>window.supabase={createClient:()=>({from(table){
   let op,payload,filters={};
   const q={update(x){op='update';payload=x;return q},insert(x){op='insert';payload=x;return q},select(){return q},eq(k,v){filters[k]=v;return q},delete(){op='delete';return q},in(k,v){filters[k]=v;return q},then(ok,fail){try{
@@ -18,6 +20,7 @@ const fixture=`document.addEventListener('DOMContentLoaded',()=>{
  d=new Date();
  const item=(id,title,category,members,kind='Shared',order=0)=>({id,title,category,description:members.length>1?'Assigned multiple: '+JSON.stringify(members):members[0]==='Family'?'':'Assigned: '+members[0],completion_type:kind,frequency:'daily',active:true,sort_order:order,days_of_week:[0,1,2,3,4,5,6],date_overrides:{},created_at:'2026-12-01T12:00:00Z'});
  const initialHabits=[item('school','School and learning','Daytime',['Eli','Nora'],'Individual',1),item('activity','Music lesson','Daytime',['Nora'],'Individual',2),item('other','Arts and crafts','Daytime',['Eli'],'Individual',3),item('parent','Laundry','Daytime',['Mama'],'Individual',4),item('workout','Workout and shower','Workouts',['Mama','Daddy'],'Individual',1),item('shared','Unload dishwasher','Daytime',['Family'],'Shared',5),item('assigned','Prepare dinner','Daytime',['Mama','Daddy'],'Assigned',6)];
+ if(new URLSearchParams(location.search).has('focused'))initialHabits.push(item('prayer','Morning chant, devotional and prayer','Morning',['Family'],'Shared',1),item('lesson','Activity or lesson for girls','Daytime',['Nora'],'Individual',7),item('family-dinner','Candlelit dinner and conversation','Evening',['Family'],'Shared',1),item('family-reading','Family reading','Evening',['Family'],'Shared',2),item('bedtime','7:45 girls bedtime','Evening',['Family'],'Shared',3),item('rest','Rest hour: Yoto books, art or quiet play','Daytime',['Family'],'Shared',9),item('chores','Make beds','Chores',['Family'],'Shared',1));
  initialHabits[0].date_overrides[dateKey(d)]={title:'School and learning',activity_notes:{Eli:'Reading practice'}};
  initialHabits[4].date_overrides[dateKey(d)]={workout_notes:{Daddy:'3-mile run'}};
  if(!localStorage.getItem('fixture:habits'))localStorage.setItem('fixture:habits',JSON.stringify(initialHabits));
@@ -123,6 +126,59 @@ async function checkLandscape(browser){
  // A fresh landscape visit must select desktop directly, without a portrait-first render.
  await page.setViewportSize({width:844,height:390});await page.reload();await workspace.waitFor();assert.equal(await panel.evaluate(el=>el.open),true);assert.equal(await mama.isChecked(),true);
  assert.deepEqual(errors,[]);await page.close();console.log('PASS: phone rotation, compact landscape rail, split workspace, calendar and meals, narrow landscape fallback, portrait preferences, date and completion persistence.');
+}
+async function checkFocusedToday(browser){
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/Chicago'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-28T18:00:00Z'));
+ await page.goto('file://'+path.join(demoDir,'demo.html')+'?focused=1');
+ const focused=page.locator('.focusedChecklist'),essential=focused.locator('.essentialTasks'),group=label=>focused.locator('.simpleGroupHeading').filter({hasText:label}),row=id=>focused.locator('[data-habit-swipe="'+id+'"]');
+ const open=async label=>{const g=group(label);if(await g.getAttribute('aria-expanded')==='false')await g.click()};
+ const waitSaved=()=>page.waitForFunction(()=>!busy&&!document.querySelector('#taskform'));
+ await focused.waitFor();assert.match(await focused.locator('h2').innerText(),/Daily essentials.*0 of 6/s);
+ assert.equal(await essential.locator('.habitSwipe').count(),6);
+ assert.equal(await group('Daytime routine').getAttribute('aria-expanded'),'false');
+ assert.equal(await group('Evening routine').getAttribute('aria-expanded'),'false');
+ assert.equal(await group('Household chores').getAttribute('aria-expanded'),'false');
+ assert.equal(await row('rest').count(),0);assert.equal(await row('chores').count(),0);
+ assert.equal(await row('workout').locator('.checklistPersonNames').textContent(),'Mama, Daddy');
+ assert.equal(await row('school').locator('[data-task-note="school"]').count(),2);
+ assert.equal(await row('lesson').locator('[data-task-note="lesson"]').count(),1);
+ // Fully completed essentials move into a folded section; partial individual check-offs stay visible.
+ const mama=row('workout').locator('[data-participant="Mama"]'),daddy=row('workout').locator('[data-participant="Daddy"]');
+ await mama.check();await page.waitForFunction(()=>!busy);assert.equal(await mama.isChecked(),true);assert.equal(await daddy.isChecked(),false);
+ await daddy.click();await page.waitForFunction(()=>!busy&&!document.querySelector('.essentialTasks [data-habit-swipe="workout"]'));
+ assert.match(await focused.locator('h2').innerText(),/1 of 6/);assert.equal(await group('Completed').getAttribute('aria-expanded'),'false');
+ await open('Completed');assert.equal(await mama.isChecked(),true);assert.equal(await daddy.isChecked(),true);
+ await daddy.click();await page.waitForFunction(()=>!busy&&document.querySelector('.essentialTasks [data-habit-swipe="workout"]'));assert.equal(await mama.isChecked(),true);assert.equal(await daddy.isChecked(),false);
+ assert.match(await focused.locator('h2').innerText(),/0 of 6/);
+ // Schedule references have no completion controls and do not count as incomplete.
+ await open('Daytime routine');assert.equal(await row('rest').locator('input[type="checkbox"]').count(),0);assert.match(await row('rest').innerText(),/Routine only/);
+ assert.equal(await page.evaluate(()=>trackingMode(habits.find(h=>h.id==='rest'))),'routine');
+ const familyBefore=await page.evaluate(()=>checklistPersonStats().find(p=>p.name==='Family').total);
+ await row('shared').locator('[data-edit-id]').click();
+ assert.equal(await page.locator('#taskTrackingMode').inputValue(),'tracked');
+ await page.locator('#taskTrackingMode').selectOption('routine');await page.locator('input[name="taskScope"][value="all"]').check();
+ await page.locator('#taskform [type="submit"]').click();await waitSaved();
+ const state=await page.evaluate(()=>({h:habits.find(h=>h.id==='shared'),today:trackingMode(habits.find(h=>h.id==='shared')),prior:trackingModeForDate(habits.find(h=>h.id==='shared'),'2026-12-27')}));
+ assert.equal(state.h.date_overrides._tracking_modes['2026-12-28'],'routine');assert.equal(state.today,'routine');assert.equal(state.prior,'tracked');
+ assert.equal(await page.evaluate(()=>checklistPersonStats().find(p=>p.name==='Family').total),familyBefore-1);
+ await open('Daytime routine');assert.equal(await row('shared').locator('input[type="checkbox"]').count(),0);
+ // A single-date promotion overrides the default without changing future reminders.
+ await open('Evening routine');await row('bedtime').locator('[data-edit-id]').click();assert.equal(await page.locator('#taskTrackingMode').inputValue(),'routine');
+ await page.locator('#taskTrackingMode').selectOption('essential');await page.locator('#taskform [type="submit"]').click();await waitSaved();
+ assert.equal(await essential.locator('[data-habit-swipe="bedtime"]').count(),1);assert.match(await focused.locator('h2').innerText(),/0 of 7/);
+ assert.equal(await page.evaluate(()=>trackingModeForDate(habits.find(h=>h.id==='bedtime'),'2026-12-29')),'routine');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.exported=value}});exportDialog()});
+ await page.locator('#exportCopy').click();assert.match(await page.evaluate(()=>window.exported),/• Unload dishwasher \(routine only\)/);
+ await page.locator('#exportIncomplete').check();await page.locator('#exportCopy').click();assert.doesNotMatch(await page.evaluate(()=>window.exported),/Unload dishwasher|Rest hour/);await page.locator('#exportClose').click();
+ // User's one-date placement and tracked completion persist, across reload and rotation.
+ await page.reload();await focused.waitFor();assert.match(await focused.locator('h2').innerText(),/0 of 7/);assert.equal(await mama.isChecked(),true);
+ await page.setViewportSize({width:844,height:390});await page.locator('.todayWorkspace').waitFor();assert.equal(await focused.locator('.essentialTasks .habitSwipe').count(),7);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.setViewportSize({width:390,height:844});await page.locator('.todayWorkspace').waitFor({state:'detached'});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.evaluate(()=>{savePrefs({previousToday:true});render()});assert.equal(await focused.count(),0);
+ const legacy=page.locator('.simpleGroupHeading').filter({hasText:'Daytime'});if(await legacy.getAttribute('aria-expanded')==='false')await legacy.click();assert.equal(await page.locator('[data-habit-swipe="shared"] input[type="checkbox"]').count(),0);
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS: focused essentials, collapsed routines and completed check-offs, recurring and single-date tracking modes, historical counts, filtered export, reload and rotation.');
 }
 async function checkAuth(browser){
  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
@@ -287,6 +343,7 @@ async function checkAuth(browser){
  assert.deepEqual(errors,[]);
  await checkDesktop(browser);
  await checkLandscape(browser);
+ await checkFocusedToday(browser);
  await checkAuth(browser);
  console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
  }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
