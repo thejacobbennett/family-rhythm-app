@@ -28,6 +28,70 @@ const fixture=`document.addEventListener('DOMContentLoaded',()=>{
 src=src.replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>',mock);
 assert.equal(src.split('boot();').length,2);src=src.replace('boot();',fixture);
 fs.writeFileSync(path.join(demoDir,'demo.html'),src);
+const authMock = `<script>
+ let authCallback=null;
+ const authCalls=[];
+ const demoSession={user:{id:'auth-test-user',email:'parent@example.test',user_metadata:{display_name:'Parent'}}};
+ window.authCalls=authCalls;
+ window.emitAuth=(event,session)=>authCallback(event,session);
+ window.supabase={createClient:()=>({
+   auth:{
+     onAuthStateChange(fn){authCallback=fn;setTimeout(()=>fn('INITIAL_SESSION',null),0);return {data:{subscription:{unsubscribe(){}}}}},
+     async signUp(payload){authCalls.push({method:'signup',payload});return {data:{user:demoSession.user,session:null},error:null}},
+     async signInWithPassword(payload){authCalls.push({method:'signin',payload});if(payload.password==='wrong-password')return {data:null,error:{message:'Invalid login credentials'}};setTimeout(()=>authCallback('SIGNED_IN',demoSession),0);return {data:{session:demoSession},error:null}},
+     async resetPasswordForEmail(email,options){authCalls.push({method:'reset',email,options});return {data:{},error:null}},
+     async updateUser(payload){authCalls.push({method:'update',payload});setTimeout(()=>authCallback('USER_UPDATED',demoSession),0);return {data:{user:demoSession.user},error:null}},
+     async signOut(options){authCalls.push({method:'signout',options});setTimeout(()=>authCallback('SIGNED_OUT',null),0);return {data:null,error:null}}
+   },from(){return {select(){return this},eq(){return Promise.resolve({data:[],error:null})}}}
+ })};
+ </script>`;
+const authSrc=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>',authMock);
+fs.writeFileSync(path.join(demoDir,'auth.html'),authSrc);
+async function checkAuth(browser){
+ const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+ await page.goto('file://'+path.join(demoDir,'auth.html'));await page.locator('[data-auth-screen="signin"]').waitFor();
+ assert.equal(await page.locator('#nav').isVisible(),false);
+ assert.equal(await page.locator('#email').getAttribute('autocomplete'),'username');
+ assert.equal(await page.locator('#password').getAttribute('autocomplete'),'current-password');
+ assert.equal(await page.locator('#display').count(),0,'sign-in must not request a display name');
+ assert.ok(await page.locator('.authCard').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'auth card must fit mobile width');
+ await page.locator('#email').fill('parent@example.test');await page.locator('#showAuthHint').click();assert.match(await page.locator('#authHintDisplay').innerText(),/No hint/);
+ await page.locator('#password').fill('wrong-password');await page.locator('#togglePassword').click();assert.equal(await page.locator('#password').getAttribute('type'),'text');
+ await page.locator('#togglePassword').click();assert.equal(await page.locator('#password').getAttribute('type'),'password');
+ await page.locator('#authSubmit').click();await page.locator('#authNotice').filter({hasText:'Invalid login credentials'}).waitFor();
+ await page.locator('[data-auth-mode="signup"]').click();assert.equal(await page.locator('#email').inputValue(),'parent@example.test');
+ await page.locator('#display').fill('Parent');await page.locator('#password').fill('temporary-demo-password');await page.locator('#confirmPassword').fill('does-not-match');
+ await page.locator('#authSubmit').click();assert.match(await page.locator('#authNotice').innerText(),/do not match/);
+ await page.locator('#confirmPassword').fill('temporary-demo-password');await page.locator('#signupHint').fill('temporary-demo-password');
+ await page.locator('#authSubmit').click();assert.match(await page.locator('#authNotice').innerText(),/does not include your password/);
+ await page.locator('#signupHint').fill('Check my password manager');await page.locator('#authSubmit').click();
+ await page.locator('[data-auth-screen="signin"]').waitFor();assert.match(await page.locator('#authNotice').innerText(),/confirm your account/);
+ const signup=await page.evaluate(()=>authCalls.find(c=>c.method==='signup').payload);
+ assert.equal(signup.options.data.display_name,'Parent');assert.equal(JSON.stringify(signup).includes('Check my password manager'),false);
+ await page.locator('#showAuthHint').click();assert.equal(await page.locator('#authHintDisplay').innerText(),'Check my password manager');
+ await page.locator('#email').fill('another@example.test');assert.equal(await page.locator('#authHintDisplay').isVisible(),false);
+ await page.locator('#showAuthHint').click();assert.match(await page.locator('#authHintDisplay').innerText(),/No hint/);
+ await page.locator('#email').fill('parent@example.test');await page.locator('[data-auth-mode="forgot"]').click();
+ assert.equal(await page.locator('#password').count(),0);assert.equal(await page.locator('#email').inputValue(),'parent@example.test');await page.locator('#authSubmit').click();
+ await page.locator('#authNotice').filter({hasText:'If an account exists'}).waitFor();
+ const reset=await page.evaluate(()=>authCalls.find(c=>c.method==='reset'));assert.equal(reset.email,'parent@example.test');assert.match(reset.options.redirectTo,/auth\.html$/);
+ await page.locator('[data-auth-mode="signin"]').click();await page.locator('#password').fill('temporary-demo-password');await page.locator('#authSubmit').click();
+ await page.locator('#accountHintArea').waitFor();await page.locator('.accountHint summary').click();
+ assert.equal(await page.locator('#accountHint').inputValue(),'Check my password manager');
+ await page.locator('#accountHint').fill('My private device reminder');await page.locator('#accountHintForm button[type="submit"]').click();assert.match(await page.locator('#accountHintNotice').innerText(),/saved/);
+ await page.locator('#removeAccountHint').click();assert.match(await page.locator('#accountHintNotice').innerText(),/removed/);
+ // A recovery event may arrive while already signed in; it must supersede the household screen.
+ await page.evaluate(()=>emitAuth('PASSWORD_RECOVERY',demoSession));await page.locator('[data-auth-screen="recover"]').waitFor();
+ assert.equal(await page.locator('#nav').isVisible(),false);assert.equal(await page.locator('#password').getAttribute('autocomplete'),'new-password');
+ await page.locator('#password').fill('updated-demo-password');await page.locator('#confirmPassword').fill('updated-demo-password');await page.locator('#authSubmit').click();
+ await page.locator('[data-auth-screen="signin"]').waitFor();assert.match(await page.locator('#authNotice').innerText(),/Password updated/);
+ assert.equal(await page.evaluate(()=>authCalls.find(c=>c.method==='update').payload.password),'updated-demo-password');
+ assert.equal(await page.evaluate(()=>authCalls.find(c=>c.method==='signout').options.scope),'local');
+ await page.locator('#email').fill('parent@example.test');await page.locator('#showAuthHint').click();assert.match(await page.locator('#authHintDisplay').innerText(),/No hint/);
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS: mobile authentication, account creation and confirmation, password visibility and validation, local-only hints with edit/remove, password reset request and recovery session.');
+}
+
 (async()=>{
  const browser=await chromium.launch({args:['--no-sandbox']});
  try{
@@ -144,6 +208,7 @@ fs.writeFileSync(path.join(demoDir,'demo.html'),src);
  await swipeRow('school').waitFor();await touchDrag(swipeRow('school'),105);await trash('school').click();
  assert.match(await page.locator('#actionTitle').innerText(),/recurring habit/);await page.locator('#actionKeep').click();
  assert.deepEqual(errors,[]);
+ await checkAuth(browser);
  console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
  }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exit(1)});
