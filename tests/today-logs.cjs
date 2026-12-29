@@ -81,7 +81,7 @@ async function checkDesktop(browser){
  await nav.locator('[data-tab="Today"]').click();await page.setViewportSize({width:1024,height:768});assert.ok(await noOverflow());assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'column');
  await page.setViewportSize({width:390,height:844});assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'row');assert.equal(await nav.locator('.desktopNavBrand').isVisible(),false);assert.equal(await nav.locator('[data-tab="Chat"]').isVisible(),false);
  assert.equal(await nav.locator('[data-tab="Settings"]').isVisible(),false);assert.equal(await page.locator('#chatToggle').isVisible(),true);
- assert.equal(await workspace.evaluate(el=>getComputedStyle(el).display),'contents');assert.ok(await noOverflow(),'responsive resize back to mobile must not overflow');
+ await page.locator('.todayWorkspace').waitFor({state:'detached'});assert.equal(await page.locator('.basicChecklist').isVisible(),true);assert.ok(await noOverflow(),'responsive resize back to mobile must not overflow');
  assert.deepEqual(errors,[]);await page.close();console.log('PASS: desktop rail navigation, side-by-side Today, responsive calendar/list, Rhythms and Meals layouts, independent workout check-offs, tablet and mobile resize.');
 }
 async function checkAuth(browser){
@@ -156,7 +156,7 @@ async function checkAuth(browser){
  assert.equal(await schoolNames.locator('.checklistComma').count(),1);
  assert.equal(await shared.evaluate(el=>getComputedStyle(el).borderRadius),'50%');
  assert.ok(await page.locator('.basicChecklist').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'checklist must fit mobile width');
- await shared.check();await page.waitForFunction(()=>!busy);assert.equal(await shared.isChecked(),true);
+ try{await shared.check({timeout:5000});}catch(e){console.error('Shared click diagnostic:',await shared.evaluate(el=>({checked:el.checked,handler:typeof el.onchange,hit:document.elementFromPoint(el.getBoundingClientRect().x+el.getBoundingClientRect().width/2,el.getBoundingClientRect().y+el.getBoundingClientRect().height/2)?.outerHTML?.slice(0,300),stored:localStorage.getItem('fixture:completions'),status:document.getElementById('status')?.textContent})),errors);throw e;}await page.waitForFunction(()=>!busy);assert.equal(await shared.isChecked(),true);
  await assigned.check();await page.waitForFunction(()=>!busy);assert.equal(await assigned.isChecked(),true);
  await shared.uncheck();await page.waitForFunction(()=>!busy);assert.equal(await shared.isChecked(),false);
  assert.equal(await school('Eli').innerText(),'Reading practice');assert.equal(await school('Nora').innerText(),'+ Log school');
