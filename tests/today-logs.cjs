@@ -47,6 +47,43 @@ const authMock = `<script>
  </script>`;
 const authSrc=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>',authMock);
 fs.writeFileSync(path.join(demoDir,'auth.html'),authSrc);
+async function checkDesktop(browser){
+ const page=await browser.newPage({viewport:{width:1440,height:900},timezoneId:'America/Chicago'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+ await page.clock.setFixedTime(new Date('2026-12-21T18:00:00Z'));
+ await page.goto('file://'+path.join(demoDir,'demo.html'));await page.locator('.todayWorkspace').waitFor();
+ const nav=page.locator('#nav'),main=page.locator('#appMain'),workspace=page.locator('.todayWorkspace');
+ const noOverflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1);
+ const bounds=async el=>{const b=await el.boundingBox();assert.ok(b);return b};
+ const nb=await bounds(nav),mb=await bounds(main);
+ assert.ok(nb.width>=190&&nb.width<=215);assert.ok(mb.width>900&&mb.x>nb.x+nb.width,'desktop main must not overlap the navigation rail');
+ assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'column');
+ assert.equal(await page.locator('#nav .desktopNavBrand').isVisible(),true);
+ assert.equal(await page.locator('#nav [data-tab="Chat"]').isVisible(),true);
+ assert.equal(await page.locator('#nav [data-tab="Settings"]').isVisible(),true);
+ const cb=await bounds(page.locator('.todayMain')),xb=await bounds(page.locator('.todayContext'));
+ assert.ok(cb.x+cb.width<=xb.x&&Math.abs(cb.y-xb.y)<3,'checklist and context must be side by side');
+ assert.equal(await page.locator('#todayProgressDisclosure').evaluate(el=>el.open),true,'desktop progress should open by default');
+ assert.equal(await page.locator('[data-habit-swipe="workout"] .checklistPersonNames').textContent(),'Mama, Daddy');
+ assert.equal(await page.locator('.simpleGroupHeading').filter({hasText:'Daytime'}).getAttribute('aria-expanded'),'true');
+ const mama=page.locator('[data-person-check="workout"][data-participant="Mama"]'),daddy=page.locator('[data-person-check="workout"][data-participant="Daddy"]');
+ await mama.check();await page.waitForFunction(()=>!busy);assert.equal(await mama.isChecked(),true);assert.equal(await daddy.isChecked(),false);
+ assert.ok(await noOverflow(),'desktop Today must fit the viewport');
+ await nav.locator('[data-tab="Calendar"]').click();await page.locator('[data-calendar-mode="Month"]').click();
+ const month=await bounds(page.locator('.calendarGridPanel')),agenda=await bounds(page.locator('.agendaDay'));
+ assert.ok(month.width>600&&month.x+month.width<=agenda.x,'desktop month and selected-day agenda should be adjacent');
+ assert.ok(await noOverflow(),'desktop Calendar must fit the viewport');
+ await page.locator('[data-calendar-mode="List"]').click();assert.equal(await page.locator('.agendaDay').count(),7);assert.ok(await noOverflow());
+ await nav.locator('[data-tab="Progress"]').click();assert.equal(await page.locator('.calmIdentity').evaluate(el=>getComputedStyle(el).display),'grid');
+ await nav.locator('[data-tab="Meals"]').click();const dinner=await bounds(page.locator('.mealFocus')),weekPlan=await bounds(page.locator('#view>.calmSection'));assert.ok(dinner.x+dinner.width<=weekPlan.x);
+ await nav.locator('[data-tab="Chat"]').click();await page.locator('.chatPrivacy').waitFor();assert.equal(await nav.locator('[data-tab="Chat"]').getAttribute('aria-current'),'page');
+ await nav.locator('[data-tab="Settings"]').click();assert.equal(await nav.locator('[data-tab="Settings"]').getAttribute('aria-current'),'page');
+ await nav.locator('[data-tab="Today"]').click();await page.setViewportSize({width:1024,height:768});assert.ok(await noOverflow());assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'column');
+ await page.setViewportSize({width:390,height:844});assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'row');assert.equal(await nav.locator('.desktopNavBrand').isVisible(),false);assert.equal(await nav.locator('[data-tab="Chat"]').isVisible(),false);
+ assert.equal(await nav.locator('[data-tab="Settings"]').isVisible(),false);assert.equal(await page.locator('#chatToggle').isVisible(),true);
+ assert.equal(await workspace.evaluate(el=>getComputedStyle(el).display),'contents');assert.ok(await noOverflow(),'responsive resize back to mobile must not overflow');
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS: desktop rail navigation, side-by-side Today, responsive calendar/list, Rhythms and Meals layouts, independent workout check-offs, tablet and mobile resize.');
+}
 async function checkAuth(browser){
  const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
@@ -208,6 +245,7 @@ async function checkAuth(browser){
  await swipeRow('school').waitFor();await touchDrag(swipeRow('school'),105);await trash('school').click();
  assert.match(await page.locator('#actionTitle').innerText(),/recurring habit/);await page.locator('#actionKeep').click();
  assert.deepEqual(errors,[]);
+ await checkDesktop(browser);
  await checkAuth(browser);
  console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
  }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
