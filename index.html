@@ -4,9 +4,10 @@
 /* Swipe right to reveal the habit removal action without interrupting vertical scroll. */
 .habitSwipe{position:relative;overflow:hidden;--habit-swipe-offset:0px;border-radius:6px;touch-action:pan-y pinch-zoom}
 .habitSwipe>.habitSwipeContent{position:relative;transform:translateX(var(--habit-swipe-offset));transition:transform .18s ease-out;touch-action:pan-y pinch-zoom}
-.habitSwipe>.habitSwipeDelete{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:76px;height:100%;min-height:0;padding:4px;border:0;border-radius:6px 0 0 6px;background:#b84440;color:#fff;transform:translateX(calc(var(--habit-swipe-offset) - 76px));transition:transform .18s ease-out;font-size:11px;font-weight:600;visibility:hidden;pointer-events:none}
-.habitSwipe.swipe-open>.habitSwipeDelete,.habitSwipe.swipe-dragging>.habitSwipeDelete{visibility:visible}
+.habitSwipe>.habitSwipeDelete{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:76px;height:100%;min-height:0;padding:4px;border:0;border-radius:6px 0 0 6px;background:#b84440;color:#fff;transform:translateX(calc(var(--habit-swipe-offset) - 76px));font-size:11px;font-weight:600;visibility:hidden;pointer-events:none;transition:transform .18s ease-out,visibility 0s linear .18s}
+.habitSwipe.swipe-open>.habitSwipeDelete,.habitSwipe.swipe-dragging>.habitSwipeDelete{visibility:visible;transition-delay:0s}
 .habitSwipe.swipe-open>.habitSwipeDelete{pointer-events:auto}
+.habitSwipe.swipe-dragging>.habitSwipeDelete{pointer-events:none}
 .habitSwipe.swipe-dragging>.habitSwipeContent,.habitSwipe.swipe-dragging>.habitSwipeDelete{transition:none;user-select:none;-webkit-user-select:none}
 .detailedChecklist .habitSwipe+.habitSwipe{border-top:1px solid rgba(100,110,90,.09)}
 @media(prefers-reduced-motion:reduce){.habitSwipe>.habitSwipeContent,.habitSwipe>.habitSwipeDelete{transition:none}}
@@ -396,35 +397,76 @@ function bindHabitSwipes(){
     action.setAttribute('aria-label','Delete '+effective(h).title);action.setAttribute('aria-hidden','true');action.tabIndex=-1;
     action.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg><span>Delete</span>';
     content.before(row);content.classList.add('habitSwipeContent');row.append(action,content);
+    // Touch uses native touch events so iOS label/checkbox taps cannot leak through
+    // after a drag. Mouse and pen keep pointer events for desktop interaction.
     let gesture=null,suppressClickUntil=0;
+    const begin=(id,x,y,kind)=>{
+      suppressClickUntil=0;closeHabitSwipes(row);
+      gesture={id,x,y,kind,open:row.classList.contains('swipe-open'),axis:null,dx:0};
+    };
+    const move=(x,y)=>{
+      const g=gesture;if(!g)return false;
+      const dx=x-g.x,dy=y-g.y,ax=Math.abs(dx),ay=Math.abs(dy);
+      if(!g.axis){
+        if(Math.max(ax,ay)<10)return false;
+        if(ay>=ax*0.8){g.axis='vertical';setHabitSwipe(row,false);return false}
+        g.axis='horizontal';row.classList.add('swipe-dragging');
+      }
+      if(g.axis!=='horizontal')return false;
+      g.dx=dx;
+      const offset=Math.max(0,Math.min(habitSwipeWidth,(g.open?habitSwipeWidth:0)+dx));
+      row.style.setProperty('--habit-swipe-offset',offset+'px');
+      return true;
+    };
+    const finish=(cancel=false)=>{
+      const g=gesture;gesture=null;if(!g)return false;
+      if(cancel){setHabitSwipe(row,false);return g.axis==='horizontal'}
+      if(g.axis!=='horizontal')return false;
+      suppressClickUntil=performance.now()+650;
+      // Only a deliberate right swipe on a closed row can reveal Delete.
+      setHabitSwipe(row,g.open?g.dx>-32:g.dx>=36);
+      return true;
+    };
+    const touchFor=(list,id)=>Array.from(list).find(t=>t.identifier===id);
+    row.addEventListener('touchstart',e=>{
+      if(e.touches.length!==1){finish(true);return}
+      if(action.contains(e.target))return;
+      const t=e.changedTouches[0];begin(t.identifier,t.clientX,t.clientY,'touch');
+    },{passive:true});
+    row.addEventListener('touchmove',e=>{
+      if(gesture?.kind!=='touch')return;
+      if(e.touches.length!==1){finish(true);return}
+      const t=touchFor(e.touches,gesture.id);
+      if(t&&move(t.clientX,t.clientY)&&e.cancelable)e.preventDefault();
+    },{passive:false});
+    row.addEventListener('touchend',e=>{
+      if(gesture?.kind!=='touch')return;
+      const t=touchFor(e.changedTouches,gesture.id);if(!t)return;
+      if(gesture.axis==='horizontal')move(t.clientX,t.clientY);
+      if(finish()&&e.cancelable)e.preventDefault();
+    },{passive:false});
+    row.addEventListener('touchcancel',()=>{if(gesture?.kind==='touch')finish(true)},{passive:true});
     row.addEventListener('pointerdown',e=>{
-      suppressClickUntil=0;
-      if(!e.isPrimary||e.button!==0||action.contains(e.target))return;
-      closeHabitSwipes(row);gesture={id:e.pointerId,x:e.clientX,y:e.clientY,open:row.classList.contains('swipe-open'),horizontal:false};
+      if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||action.contains(e.target))return;
+      begin(e.pointerId,e.clientX,e.clientY,'pointer');
     });
     row.addEventListener('pointermove',e=>{
-      if(!gesture||gesture.id!==e.pointerId)return;
-      const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-      if(!gesture.horizontal){
-        if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){gesture=null;return}
-        if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.25)return;
-        gesture.horizontal=true;row.classList.add('swipe-dragging');
-        try{row.setPointerCapture(e.pointerId)}catch{}
+      if(gesture?.kind!=='pointer'||gesture.id!==e.pointerId)return;
+      if(e.buttons===0){finish(true);return}
+      const wasHorizontal=gesture.axis==='horizontal';
+      if(move(e.clientX,e.clientY)){
+        if(!wasHorizontal)try{row.setPointerCapture(e.pointerId)}catch{}
+        if(e.cancelable)e.preventDefault();
       }
-      if(e.cancelable)e.preventDefault();
-      const offset=Math.max(0,Math.min(habitSwipeWidth,(gesture.open?habitSwipeWidth:0)+dx));
-      row.style.setProperty('--habit-swipe-offset',offset+'px');
     });
-    const finish=(e,cancel=false)=>{
-      if(!gesture||gesture.id!==e.pointerId)return;
-      const g=gesture;gesture=null;
-      if(!g.horizontal)return;
-      const dx=e.clientX-g.x;
-      suppressClickUntil=performance.now()+500;
-      setHabitSwipe(row,cancel?g.open:g.open?dx>=-32:dx>=36);
-    };
-    row.addEventListener('pointerup',e=>finish(e));row.addEventListener('pointercancel',e=>finish(e,true));
-    row.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId&&e.target===row)finish(e,true)});
+    row.addEventListener('pointerup',e=>{
+      if(gesture?.kind!=='pointer'||gesture.id!==e.pointerId)return;
+      if(gesture.axis==='horizontal')move(e.clientX,e.clientY);
+      finish();
+    });
+    row.addEventListener('pointercancel',e=>{if(gesture?.kind==='pointer'&&gesture.id===e.pointerId)finish(true)});
+    row.addEventListener('lostpointercapture',e=>{if(gesture?.kind==='pointer'&&gesture.id===e.pointerId)finish(true)});
+    row.addEventListener('pointerleave',()=>{if(gesture?.kind==='pointer'&&gesture.axis!=='horizontal')finish(true)});
     row.addEventListener('click',e=>{if(performance.now()<suppressClickUntil&&!action.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
     action.addEventListener('click',()=>{setHabitSwipe(row,false);confirmSwipeRemove(h.id)});
     row.addEventListener('keydown',e=>{if(e.key==='Escape'&&row.classList.contains('swipe-open')){setHabitSwipe(row,false);edit.focus()}});
