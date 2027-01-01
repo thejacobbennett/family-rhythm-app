@@ -68,7 +68,8 @@ async function checkDesktop(browser){
  assert.ok(cb.x+cb.width<=xb.x&&Math.abs(cb.y-xb.y)<3,'checklist and context must be side by side');
  assert.equal(await page.locator('#todayProgressDisclosure').evaluate(el=>el.open),true,'desktop progress should open by default');
  assert.equal(await page.locator('[data-habit-swipe="workout"] .checklistPersonNames').textContent(),'Mama, Daddy');
- assert.equal(await page.locator('.simpleGroupHeading').filter({hasText:'Daytime'}).getAttribute('aria-expanded'),'true');
+ assert.equal(await page.locator('.basicChecklist .simpleGroupHeading').count(),0,'historical checklist has no time-of-day groups');
+ assert.ok(await page.locator('[data-habit-swipe="school"]').isVisible());
  const mama=page.locator('[data-person-check="workout"][data-participant="Mama"]'),daddy=page.locator('[data-person-check="workout"][data-participant="Daddy"]');
  await mama.check();await page.waitForFunction(()=>!busy);assert.equal(await mama.isChecked(),true);assert.equal(await daddy.isChecked(),false);
  assert.ok(await noOverflow(),'desktop Today must fit the viewport');
@@ -120,7 +121,7 @@ async function checkLandscape(browser){
  assert.equal(await nav.evaluate(el=>getComputedStyle(el).flexDirection),'row');
  assert.equal(await panel.evaluate(el=>el.open),false,'rotation back restores portrait progress preference');
  assert.equal(await page.locator('#chatToggle').isVisible(),true);
- await page.locator('.simpleGroupHeading').filter({hasText:'Workouts'}).evaluate(el=>{if(el.getAttribute('aria-expanded')==='false')el.click()});
+ assert.equal(await page.locator('.basicChecklist .simpleGroupHeading').count(),0);
  assert.equal(await mama.isChecked(),true,'workout completion persists when switching layouts');
  assert.equal(await page.locator('#date').textContent(),selectedDate);assert.ok(await noOverflow());
  // A fresh landscape visit must select desktop directly, without a portrait-first render.
@@ -137,9 +138,8 @@ async function checkFocusedToday(browser){
  const waitSaved=()=>page.waitForFunction(()=>!busy&&!document.querySelector('#taskform'));
  await focused.waitFor();assert.match(await focused.locator('h2').innerText(),/Daily essentials.*0 of 6/s);
  assert.equal(await essential.locator('.habitSwipe').count(),6);
- assert.equal(await group('Daytime routine').getAttribute('aria-expanded'),'false');
- assert.equal(await group('Evening routine').getAttribute('aria-expanded'),'false');
- assert.equal(await group('Household chores').getAttribute('aria-expanded'),'false');
+ assert.equal(await group('Other routines').getAttribute('aria-expanded'),'false');
+ assert.deepEqual(await focused.locator('.simpleGroupHeading strong').allTextContents(),['Other routines']);
  assert.equal(await row('rest').count(),0);assert.equal(await row('chores').count(),0);
  assert.equal(await row('workout').locator('.checklistPersonNames').textContent(),'Mama, Daddy');
  assert.equal(await row('school').locator('[data-task-note="school"]').count(),2);
@@ -153,7 +153,7 @@ async function checkFocusedToday(browser){
  await daddy.click();await page.waitForFunction(()=>!busy&&document.querySelector('.essentialTasks [data-habit-swipe="workout"]'));assert.equal(await mama.isChecked(),true);assert.equal(await daddy.isChecked(),false);
  assert.match(await focused.locator('h2').innerText(),/0 of 6/);
  // Schedule references have no completion controls and do not count as incomplete.
- await open('Daytime routine');assert.equal(await row('rest').locator('input[type="checkbox"]').count(),0);assert.match(await row('rest').innerText(),/Routine only/);
+ await open('Other routines');assert.equal(await row('rest').locator('input[type="checkbox"]').count(),0);assert.match(await row('rest').innerText(),/Routine only/);
  assert.equal(await page.evaluate(()=>trackingMode(habits.find(h=>h.id==='rest'))),'routine');
  const familyBefore=await page.evaluate(()=>checklistPersonStats().find(p=>p.name==='Family').total);
  await row('shared').locator('[data-edit-id]').click();
@@ -163,9 +163,9 @@ async function checkFocusedToday(browser){
  const state=await page.evaluate(()=>({h:habits.find(h=>h.id==='shared'),today:trackingMode(habits.find(h=>h.id==='shared')),prior:trackingModeForDate(habits.find(h=>h.id==='shared'),'2026-12-27')}));
  assert.equal(state.h.date_overrides._tracking_modes['2026-12-28'],'routine');assert.equal(state.today,'routine');assert.equal(state.prior,'tracked');
  assert.equal(await page.evaluate(()=>checklistPersonStats().find(p=>p.name==='Family').total),familyBefore-1);
- await open('Daytime routine');assert.equal(await row('shared').locator('input[type="checkbox"]').count(),0);
+ await open('Other routines');assert.equal(await row('shared').locator('input[type="checkbox"]').count(),0);
  // A single-date promotion overrides the default without changing future reminders.
- await open('Evening routine');await row('bedtime').locator('[data-edit-id]').click();assert.equal(await page.locator('#taskTrackingMode').inputValue(),'routine');
+ await open('Other routines');await row('bedtime').locator('[data-edit-id]').click();assert.equal(await page.locator('#taskTrackingMode').inputValue(),'routine');
  await page.locator('#taskTrackingMode').selectOption('essential');await page.locator('#taskform [type="submit"]').click();await waitSaved();
  assert.equal(await essential.locator('[data-habit-swipe="bedtime"]').count(),1);assert.match(await focused.locator('h2').innerText(),/0 of 7/);
  assert.equal(await page.evaluate(()=>trackingModeForDate(habits.find(h=>h.id==='bedtime'),'2026-12-29')),'routine');
@@ -177,7 +177,7 @@ async function checkFocusedToday(browser){
  await page.setViewportSize({width:844,height:390});await page.locator('.todayWorkspace').waitFor();assert.equal(await focused.locator('.essentialTasks .habitSwipe').count(),7);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.setViewportSize({width:390,height:844});await page.locator('.todayWorkspace').waitFor({state:'detached'});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.evaluate(()=>{savePrefs({previousToday:true});render()});assert.equal(await focused.count(),0);
- const legacy=page.locator('.simpleGroupHeading').filter({hasText:'Daytime'});if(await legacy.getAttribute('aria-expanded')==='false')await legacy.click();assert.equal(await page.locator('[data-habit-swipe="shared"] input[type="checkbox"]').count(),0);
+ assert.equal(await page.locator('.basicChecklist .simpleGroupHeading').count(),0,'expanded checklist has no time-of-day groups');assert.equal(await page.locator('[data-habit-swipe="bedtime"]').count(),1);assert.equal(await page.locator('[data-habit-swipe="shared"] input[type="checkbox"]').count(),0);
  assert.deepEqual(errors,[]);await page.close();console.log('PASS: focused essentials, collapsed routines and completed check-offs, recurring and single-date tracking modes, historical counts, filtered export, reload and rotation.');
 }
 async function checkAuth(browser){
@@ -233,11 +233,10 @@ async function checkAuth(browser){
  await page.clock.setFixedTime(new Date('2026-12-21T18:00:00Z'));
  await page.goto('file://'+path.join(demoDir,'demo.html'));await page.locator('#todayProgressDisclosure').waitFor();
  const panel=page.locator('#todayProgressDisclosure'),today=page.locator('#now'),school=(name)=>page.locator('[data-task-note="school"][data-task-person="'+name+'"]'),activity=page.locator('[data-task-note="activity"]'),other=page.locator('[data-task-note="other"]'),workout=page.locator('[data-task-note="workout"][data-task-person="Daddy"]');
- const ensureGroup=async(name)=>{const b=page.locator('.simpleGroupHeading').filter({hasText:name});if(await b.getAttribute('aria-expanded')==='false')await b.click();};
  const waitSaved=()=>page.waitForFunction(()=>!busy&&!document.querySelector('#workoutForm'));
  const log=async(b,value)=>{await b.click();await page.locator('#workoutText').fill(value);await page.locator('#workoutForm button[type="submit"]').click();await waitSaved();};
  assert.equal(await panel.evaluate(el=>el.open),false);
- await ensureGroup('Daytime');
+ 
  // Traditional list: shared and assigned tasks each have a single accessible circular check;
  // a one-person individual task does too, while a multi-person task retains separate checks.
  const sharedRow=page.locator('[data-habit-swipe="shared"]'),assignedRow=page.locator('[data-habit-swipe="assigned"]');
@@ -261,31 +260,31 @@ async function checkAuth(browser){
  await log(activity,'Practiced piano');assert.equal(await activity.innerText(),'Practiced piano');
  await log(other,'Painted a watercolor');assert.equal(await other.innerText(),'Painted a watercolor');
  await page.locator('[data-person-check="school"][data-participant="Nora"]').check();await page.waitForFunction(()=>!busy);assert.equal(await page.locator('[data-person-check="school"][data-participant="Nora"]').isChecked(),true);assert.equal(await page.locator('[data-person-check="school"][data-participant="Eli"]').isChecked(),false);
- await ensureGroup('Workouts');assert.equal(await workout.innerText(),'3-mile run');await log(workout,'4-mile run');assert.equal(await workout.innerText(),'4-mile run');
+ assert.equal(await workout.innerText(),'3-mile run');await log(workout,'4-mile run');assert.equal(await workout.innerText(),'4-mile run');
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('fixture:habits')));
  assert.equal(stored.find(h=>h.id==='school').date_overrides['2026-12-21'].title,'School and learning');
  assert.equal(stored.find(h=>h.id==='school').date_overrides['2026-12-21'].activity_notes.Nora,'Math lesson; phonics');
  assert.equal(stored.find(h=>h.id==='workout').date_overrides['2026-12-21'].workout_notes.Daddy,'4-mile run');
- await page.locator('#prev').click();await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'+ Log school');await log(school('Nora'),'Yesterday: spelling');
- await today.click();await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
- await page.locator('#prev').click();await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Yesterday: spelling');
- await today.click();await ensureGroup('Daytime');
+ await page.locator('#prev').click();assert.equal(await school('Nora').innerText(),'+ Log school');await log(school('Nora'),'Yesterday: spelling');
+ await today.click();assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
+ await page.locator('#prev').click();assert.equal(await school('Nora').innerText(),'Yesterday: spelling');
+ await today.click();
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.exported=value}});exportDialog()});
- await page.locator('#exportCopy').click();const exported=await page.evaluate(()=>window.exported);assert.match(exported,/School and learning — Nora · Math lesson; phonics/);assert.match(exported,/School and learning — Eli · Reading practice/);assert.match(exported,/Music lesson — Nora · Practiced piano/);assert.match(exported,/Workout and shower — Daddy · 4-mile run/);
+ await page.locator('#exportCopy').click();const exported=await page.evaluate(()=>window.exported);assert.doesNotMatch(exported,/^(Morning|Daytime|Evening|Workouts|Chores)$/m);assert.match(exported,/School and learning — Nora · Math lesson; phonics/);assert.match(exported,/School and learning — Eli · Reading practice/);assert.match(exported,/Music lesson — Nora · Practiced piano/);assert.match(exported,/Workout and shower — Daddy · 4-mile run/);
  await page.locator('#exportClose').click();
  await panel.locator('summary').click();assert.equal(await panel.evaluate(el=>el.open),true);
  await page.locator('[data-progress-person="Nora"]').click();assert.equal(await panel.evaluate(el=>el.open),true);assert.match(await panel.locator('summary').innerText(),/Nora/);
  // Filtering limits visible tasks, never the assigned people within a visible task.
- await ensureGroup('Daytime');
+ 
  assert.equal(await schoolNames.textContent(),'Eli, Nora');
  assert.equal(await schoolNames.locator('input[data-person-check]').count(),2);
  assert.equal(await page.locator('[data-habit-swipe="school"] .checklistComplete').count(),0,'a multi-person item is unfinished until everyone has checked off');
  assert.equal(await page.locator('[data-habit-swipe="other"]').count(),0,'Eli-only task remains filtered out');
  assert.equal(await school('Eli').innerText(),'Reading practice');
  await page.reload();await panel.waitFor();assert.equal(await panel.evaluate(el=>el.open),false);assert.match(await panel.locator('summary').innerText(),/Nora/);
- await ensureGroup('Daytime');assert.equal(await schoolNames.textContent(),'Eli, Nora');
+ assert.equal(await schoolNames.textContent(),'Eli, Nora');
  await panel.locator('summary').click();await page.locator('#clearProgressFilter').click();
- await page.locator('[data-progress-person="Mama"]').click();await ensureGroup('Workouts');
+ await page.locator('[data-progress-person="Mama"]').click();
  const workoutNames=page.locator('[data-habit-swipe="workout"] .checklistPersonNames');
  assert.equal(await workoutNames.textContent(),'Mama, Daddy');
  assert.equal(await workoutNames.locator('input[data-person-check]').count(),2);
@@ -297,7 +296,7 @@ async function checkAuth(browser){
  await page.locator('#clearProgressFilter').click();await panel.locator('summary').click();assert.equal(await panel.evaluate(el=>el.open),false);
  await page.evaluate(()=>{savePrefs({previousToday:true});render()});assert.equal(await panel.evaluate(el=>el.open),false);
  await page.evaluate(()=>{$('todayProgressDisclosure').open=true;render();$('todayProgressDisclosure').open=false;render()});assert.equal(await panel.evaluate(el=>el.open),false);
- await ensureGroup('Daytime');assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
+ assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
  await log(school('Nora'),'');assert.equal(await school('Nora').innerText(),'+ Log school');assert.equal(await school('Eli').innerText(),'Reading practice');
  await page.locator('#undoButton').click();await page.waitForFunction(()=>!busy);assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
 
