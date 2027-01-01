@@ -322,9 +322,18 @@ async function checkAuth(browser){
  assert.equal(await page.locator('#workoutForm').count(),0);
  await touchDrag(schoolRow,-100,0,155);
  assert.equal(await trash('school').getAttribute('aria-hidden'),'true');
+ await touchDrag(schoolRow,-85,0,155);
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true','left swipe on a closed row must not reveal delete');
+ await touchDrag(schoolRow,25);
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true','short right swipe must snap closed');
+ await touchDrag(schoolRow,20,-65);
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true','diagonal scroll must not reveal delete');
  await touchDrag(schoolRow,4,-75);
  assert.equal(await trash('school').getAttribute('aria-hidden'),'true','vertical scrolling must not reveal delete');
  await touchDrag(schoolRow,105);assert.equal(await trash('school').getAttribute('aria-hidden'),'false');
+ await page.locator('#siteTitle').tap();
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true','tapping elsewhere closes the action');
+ await touchDrag(schoolRow,105);
  await touchDrag(activityRow,105);assert.equal(await trash('school').getAttribute('aria-hidden'),'true');assert.equal(await trash('activity').getAttribute('aria-hidden'),'false');
  await trash('activity').click();await page.locator('#actionDialog[open]').waitFor();assert.match(await page.locator('#actionTitle').innerText(),/this date/);
  await page.locator('#actionKeep').click();await page.locator('#actionDialog[open]').waitFor({state:'hidden'});assert.equal(await activityRow.count(),1);
