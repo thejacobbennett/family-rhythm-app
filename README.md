@@ -4,7 +4,7 @@
 
 [**Live app → Bennett Family Rhythms**](https://thejacobbennett.github.io/family-rhythm-app/) · Installable web app · Shared household accounts · iPhone home screen widget
 
-![Family Rhythms Today view: greeting, calendar, dinner and the day's checklist](docs/screenshots/home.png)
+![Family Rhythms Today view: greeting, calendar, dinner and the day's checklist](https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/home.png)
 
 ## Why it exists
 
@@ -29,18 +29,18 @@ Family life involves more than a calendar or a to-do list. Recurring responsibil
 
 <table>
 <tr>
-<td width="33%"><img src="docs/screenshots/mobile-rhythms.png" alt="Rhythms on a phone: the family's identity pillars and weekly progress"></td>
-<td width="33%"><img src="docs/screenshots/mobile-calendar.png" alt="Calendar on a phone: color-coded appointments in the monthly view"></td>
-<td width="33%"><img src="docs/screenshots/mobile-meals.png" alt="Meals on a phone: dinner plan for the whole week"></td>
+<td width="33%"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-rhythms.png" alt="Rhythms on a phone: the family's identity pillars and weekly progress"></td>
+<td width="33%"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-calendar.png" alt="Calendar on a phone: color-coded appointments in the monthly view"></td>
+<td width="33%"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-meals.png" alt="Meals on a phone: dinner plan for the whole week"></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td width="25%"><a href="docs/screenshots/mobile-progress.png"><img src="docs/screenshots/mobile-progress.png" alt="Expanded daily progress by family member with a misty sunrise header"></a><br><sub>Daily progress</sub></td>
-<td width="25%"><a href="docs/screenshots/mobile-routines.png"><img src="docs/screenshots/mobile-routines.png" alt="Recurring family routines with a sunlit forest path header"></a><br><sub>Recurring routines</sub></td>
-<td width="25%"><a href="docs/screenshots/mobile-calendar-list.png"><img src="docs/screenshots/mobile-calendar-list.png" alt="Weekly calendar agenda with a golden countryside header"></a><br><sub>Weekly agenda</sub></td>
-<td width="25%"><a href="docs/screenshots/mobile-reflections.png"><img src="docs/screenshots/mobile-reflections.png" alt="Personal reflection history with a starry mountain night header"></a><br><sub>Daily reflections</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-progress.png"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-progress.png" alt="Expanded daily progress by family member with a misty sunrise header"></a><br><sub>Daily progress</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-routines.png"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-routines.png" alt="Recurring family routines with a sunlit forest path header"></a><br><sub>Recurring routines</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-calendar-list.png"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-calendar-list.png" alt="Weekly calendar agenda with a golden countryside header"></a><br><sub>Weekly agenda</sub></td>
+<td width="25%"><a href="docs/screenshots/mobile-reflections.png"><img src="https://raw.githubusercontent.com/thejacobbennett/family-rhythm-app/main/docs/screenshots/mobile-reflections.png" alt="Personal reflection history with a starry mountain night header"></a><br><sub>Daily reflections</sub></td>
 </tr>
 </table>
 
