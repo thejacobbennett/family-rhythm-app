@@ -300,7 +300,7 @@ async function checkAuth(browser){
  await log(school('Nora'),'');assert.equal(await school('Nora').innerText(),'+ Log school');assert.equal(await school('Eli').innerText(),'Reading practice');
  await page.locator('#undoButton').click();await page.waitForFunction(()=>!busy);assert.equal(await school('Nora').innerText(),'Math lesson; phonics');
 
- // Right-swipe reveals one trash action; taps and vertical scrolling remain safe.
+ // Right-swipe reveals Delete, left-swipe reveals Edit; taps and scrolling remain safe.
  const client=await page.context().newCDPSession(page);
  const touchDrag=async(locator,dx,dy=0,offsetX=null)=>{
    await locator.evaluate(el=>el.scrollIntoView({block:'center'}));
@@ -311,7 +311,7 @@ async function checkAuth(browser){
    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(220);
  };
  const swipeRow=id=>page.locator('[data-habit-swipe="'+id+'"]');
- const trash=id=>swipeRow(id).locator('.habitSwipeDelete');
+ const trash=id=>swipeRow(id).locator('.habitSwipeDelete'),editAction=id=>swipeRow(id).locator('.habitSwipeEdit');
  const schoolRow=swipeRow('school'),activityRow=swipeRow('activity');
  assert.equal(await trash('school').getAttribute('aria-hidden'),'true');
  const childCheck=page.locator('[data-person-check="school"][data-participant="Eli"]');
@@ -322,7 +322,14 @@ async function checkAuth(browser){
  await touchDrag(schoolRow,-100,0,155);
  assert.equal(await trash('school').getAttribute('aria-hidden'),'true');
  await touchDrag(schoolRow,-85,0,155);
- assert.equal(await trash('school').getAttribute('aria-hidden'),'true','left swipe on a closed row must not reveal delete');
+ assert.equal(await trash('school').getAttribute('aria-hidden'),'true','left swipe must never reveal delete');
+ assert.equal(await editAction('school').getAttribute('aria-hidden'),'false');
+ await editAction('school').tap();await page.locator('#taskform').waitFor();
+ assert.equal(await page.locator('#tasktitle').inputValue(),'School and learning');
+ await page.locator('#cancelTask').click();assert.equal(await editAction('school').getAttribute('aria-hidden'),'true');
+ await touchDrag(schoolRow,-85,0,155);assert.equal(await editAction('school').getAttribute('aria-hidden'),'false');
+ await touchDrag(schoolRow,100,0,120);assert.equal(await editAction('school').getAttribute('aria-hidden'),'true','right swipe dismisses an open Edit action');
+ await touchDrag(schoolRow,-25,0,155);assert.equal(await editAction('school').getAttribute('aria-hidden'),'true','short left swipe must snap closed');
  await touchDrag(schoolRow,25);
  assert.equal(await trash('school').getAttribute('aria-hidden'),'true','short right swipe must snap closed');
  await touchDrag(schoolRow,20,-65);
@@ -332,8 +339,8 @@ async function checkAuth(browser){
  await touchDrag(schoolRow,105);assert.equal(await trash('school').getAttribute('aria-hidden'),'false');
  await page.locator('#siteTitle').tap();
  assert.equal(await trash('school').getAttribute('aria-hidden'),'true','tapping elsewhere closes the action');
- await touchDrag(schoolRow,105);
- await touchDrag(activityRow,105);assert.equal(await trash('school').getAttribute('aria-hidden'),'true');assert.equal(await trash('activity').getAttribute('aria-hidden'),'false');
+ await touchDrag(schoolRow,-90,0,155);assert.equal(await editAction('school').getAttribute('aria-hidden'),'false');
+ await touchDrag(activityRow,105);assert.equal(await editAction('school').getAttribute('aria-hidden'),'true');assert.equal(await trash('school').getAttribute('aria-hidden'),'true');assert.equal(await trash('activity').getAttribute('aria-hidden'),'false');
  await trash('activity').click();await page.locator('#actionDialog[open]').waitFor();assert.match(await page.locator('#actionTitle').innerText(),/this date/);
  await page.locator('#actionKeep').click();await page.locator('#actionDialog[open]').waitFor({state:'hidden'});assert.equal(await activityRow.count(),1);
  await touchDrag(activityRow,105);await trash('activity').click();await page.locator('#actionConfirm').click();
@@ -353,6 +360,6 @@ async function checkAuth(browser){
  await checkLandscape(browser);
  await checkFocusedToday(browser);
  await checkAuth(browser);
- console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
+ console.log('PASS: mobile Today default + legacy layout disclosure; filtering persists; child-specific school/activity/other task notes, independent completion, editing/clearing/undo, past dates, reload, exports, existing workout data; swipe right to delete, left to edit, swipe close, safe vertical scroll, single-date removal/undo and recurring scope; no page errors.');
  }finally{await browser.close();fs.rmSync(demoDir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exit(1)});
